@@ -532,9 +532,9 @@
       const y = a.y - 12;
 
       ctx.save();
-      // Outer arcane glow
-      ctx.strokeStyle = `rgba(75, 228, 224, ${0.42 * progress})`;
-      ctx.lineWidth = 10;
+      // Outer arcane aura
+      ctx.strokeStyle = `rgba(75, 228, 224, ${0.45 * progress})`;
+      ctx.lineWidth = 12;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(midX - halfSpan, y);
@@ -542,23 +542,41 @@
       ctx.stroke();
 
       // Core shimmering bridge deck
-      ctx.strokeStyle = `rgba(255, 244, 198, ${0.85 * progress})`;
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = `rgba(255, 244, 198, ${0.9 * progress})`;
+      ctx.lineWidth = 3.6;
       ctx.beginPath();
       ctx.moveTo(midX - halfSpan, y);
       ctx.lineTo(midX + halfSpan, y);
       ctx.stroke();
 
-      // Animated energy arc above bridge
-      ctx.strokeStyle = `rgba(110, 244, 244, ${0.65 * progress})`;
+      // Dual braided energy arcs above bridge
       ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 6]);
-      ctx.lineDashOffset = -time * 26;
+      ctx.lineDashOffset = -time * 28;
+      ctx.strokeStyle = `rgba(110, 244, 244, ${0.72 * progress})`;
       ctx.beginPath();
-      ctx.moveTo(midX - halfSpan, y - 6);
-      ctx.quadraticCurveTo(midX, y - 16 + Math.sin(time * 4) * 2, midX + halfSpan, y - 6);
+      ctx.moveTo(midX - halfSpan, y - 5);
+      ctx.quadraticCurveTo(midX, y - 16 + Math.sin(time * 4) * 2.5, midX + halfSpan, y - 5);
+      ctx.stroke();
+
+      ctx.lineDashOffset = time * 24;
+      ctx.strokeStyle = `rgba(255, 224, 140, ${0.58 * progress})`;
+      ctx.beginPath();
+      ctx.moveTo(midX - halfSpan, y - 5);
+      ctx.quadraticCurveTo(midX, y - 11 - Math.sin(time * 4) * 2, midX + halfSpan, y - 5);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Shimmering starlight motes dancing along the bridge
+      for (let i = 0; i < 4; i++) {
+        const t = ((time * 0.45 + i * 0.25) % 1) * 2 - 1;
+        const mx = midX + t * halfSpan * 0.9;
+        const my = y - 2 + Math.sin(time * 6 + i * 2) * 3;
+        ctx.fillStyle = `rgba(255, 250, 220, ${0.75 * progress})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -572,22 +590,30 @@
       ctx.save();
       ctx.translate(b.x, b.y - half);
 
-      if (b.paired) {
-        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, b.size * 1.1);
-        g.addColorStop(0, glow);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, b.size * 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Always-visible subtle pulsing rune aura (stronger when paired)
+      const pulse = 0.72 + Math.sin(time * 3.4) * 0.28;
+      const auraR = b.size * (b.paired ? 1.25 : 0.92) * pulse;
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, auraR);
+      g.addColorStop(0, glow);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.fillStyle = isPos ? 'rgba(78, 56, 18, 0.92)' : 'rgba(14, 52, 66, 0.92)';
       ctx.strokeStyle = color;
-      ctx.lineWidth = b.paired ? 2.4 : 1.6;
+      ctx.lineWidth = b.paired ? 2.4 : 1.7;
       ctx.beginPath();
       ctx.roundRect(-half, -half, b.size, b.size, 5);
       ctx.fill();
+      ctx.stroke();
+
+      // Crisp inner highlight bevel
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-half + 2.5, -half + 2.5, b.size - 5, b.size - 5, 3);
       ctx.stroke();
 
       ctx.fillStyle = color;
@@ -850,6 +876,14 @@
       const jumpTuck = !player.grounded ? -3.5 : 0;
 
       ctx.save();
+      // Ground contact shadow on rail (shrinks smoothly as player jumps higher)
+      const heightOffRail = Math.max(0, (player.groundY ?? player.y) - player.y);
+      const shadowScale = Math.max(0.35, 1 - heightOffRail / 120);
+      ctx.fillStyle = `rgba(4, 12, 18, ${0.42 * shadowScale})`;
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.groundY ?? player.y, 12 * shadowScale, 3.5 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.translate(player.x, player.y);
       ctx.scale(player.facing * player.scaleX, player.scaleY);
 
