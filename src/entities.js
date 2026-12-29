@@ -215,10 +215,55 @@
     }
   }
 
+  class DockMechanism {
+    constructor(type, xRatio, cooldown) {
+      this.type = type; // 'winch' | 'siphon'
+      this.xRatio = xRatio;
+      this.x = 0;
+      this.y = 0;
+      this.radius = 48;
+      this.cooldown = cooldown;
+      this.timer = 0; // 0 = ready
+      this.activeTimer = 0; // visual spin / glow timer
+      this.spinAngle = 0;
+    }
+
+    get ready() {
+      return this.timer <= 0;
+    }
+
+    get fillRatio() {
+      if (this.cooldown <= 0) return 1;
+      return clamp(1 - this.timer / this.cooldown, 0, 1);
+    }
+
+    update(dt, width, railY) {
+      this.x = width * this.xRatio;
+      this.y = railY;
+      if (this.timer > 0) {
+        this.timer = Math.max(0, this.timer - dt);
+      }
+      if (this.activeTimer > 0) {
+        this.activeTimer = Math.max(0, this.activeTimer - dt);
+        this.spinAngle += dt * 7.5;
+      } else {
+        this.spinAngle += dt * 0.4;
+      }
+    }
+
+    trigger() {
+      if (!this.ready) return false;
+      this.timer = this.cooldown;
+      this.activeTimer = this.type === 'winch' ? 6.0 : 1.4;
+      return true;
+    }
+  }
+
   HC.Particle = Particle;
   HC.FloatingText = FloatingText;
   HC.Bubble = Bubble;
   HC.Target = Target;
   HC.Harpoon = Harpoon;
   HC.Character = Character;
+  HC.DockMechanism = DockMechanism;
 })(window);

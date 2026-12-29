@@ -153,8 +153,14 @@
         this.drawTarget(t, time);
       }
 
-      // 8. Top brass rail
+      // 10. Top brass rail & interactive dock mechanisms (winch-tether & water drip siphon)
       this.drawRail(w, railY);
+      if (game.mechanisms) {
+        for (const m of game.mechanisms) {
+          const near = game.mode === 'playing' && game.player && Math.abs(game.player.x - m.x) <= m.radius + 16;
+          this.drawDockMechanism(m, time, near);
+        }
+      }
 
       // 9. Harpoon line + aim preview + head + caught target
       this.drawHarpoon(game, time);
@@ -496,6 +502,90 @@
       ctx.strokeStyle = frozen ? 'rgba(190, 250, 255, 0.65)' : 'rgba(75, 228, 224, 0.45)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawDockMechanism(m, time, near) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.translate(m.x, m.y);
+
+      if (m.type === 'winch') {
+        // Winch-tether brass frame
+        ctx.fillStyle = '#4f3817';
+        ctx.strokeStyle = m.activeTimer > 0 ? COLORS.brassBright : COLORS.brass;
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-16, -26, 32, 22);
+        ctx.strokeRect(-16, -26, 32, 22);
+
+        // Spinning winch gear wheel
+        ctx.save();
+        ctx.translate(0, -16);
+        ctx.rotate(m.spinAngle);
+        ctx.strokeStyle = m.activeTimer > 0 ? COLORS.gold : COLORS.brassBright;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(9, 0);
+        ctx.moveTo(0, -9);
+        ctx.lineTo(0, 9);
+        ctx.stroke();
+        ctx.restore();
+
+        // Cooldown bar
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(-14, 7, 28, 4);
+        ctx.fillStyle = m.ready ? COLORS.gold : COLORS.brass;
+        ctx.fillRect(-14, 7, 28 * m.fillRatio, 4);
+      } else {
+        // Water drip siphon glass vessel
+        ctx.fillStyle = 'rgba(10, 34, 46, 0.72)';
+        ctx.strokeStyle = m.ready ? COLORS.aetherBright : COLORS.brass;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-13, -32, 26, 28, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rising cyan water level
+        const waterH = 22 * m.fillRatio;
+        ctx.fillStyle = m.ready ? COLORS.aether : 'rgba(75, 228, 224, 0.55)';
+        ctx.fillRect(-10, -7 - waterH, 20, waterH);
+
+        // Falling water drip animation above siphon
+        const dripY = -52 + ((time * 42) % 24);
+        ctx.fillStyle = COLORS.aetherBright;
+        ctx.beginPath();
+        ctx.arc(0, dripY, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cooldown bar
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(-14, 7, 28, 4);
+        ctx.fillStyle = m.ready ? COLORS.aether : '#3b8b96';
+        ctx.fillRect(-14, 7, 28 * m.fillRatio, 4);
+      }
+
+      // Floating [E] prompt when player is nearby and ready
+      if (near && m.ready) {
+        const bob = Math.sin(time * 6) * 2.5;
+        ctx.fillStyle = 'rgba(7, 20, 28, 0.88)';
+        ctx.strokeStyle = m.type === 'winch' ? COLORS.gold : COLORS.aether;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(-14, -64 + bob, 28, 20, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eef8f8';
+        ctx.font = '800 12px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('E', 0, -54 + bob);
+      }
+
       ctx.restore();
     }
 

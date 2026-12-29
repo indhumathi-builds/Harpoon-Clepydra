@@ -36,6 +36,11 @@
       this.carriageX = this.width / 2;
       this.player = new HC.Character(this.carriageX, this.railY - 10);
       this.harpoon = new HC.Harpoon();
+      this.mechanisms = [
+        new HC.DockMechanism('winch', 0.22, 12.0),
+        new HC.DockMechanism('siphon', 0.78, 10.0),
+      ];
+      this.winchBoostTimer = 0;
 
       this.targets = [];
       this.particles = [];
@@ -184,6 +189,10 @@
             this._spawnBurst(this.player.x, this.railY - 6, 'rgba(235, 245, 250, 0.85)', 5, 65);
           }
         }
+        if (key === 'e' && this.mode === 'playing') {
+          this.sound.unlock();
+          this.interactMechanism();
+        }
       });
 
       window.addEventListener('keyup', (e) => {
@@ -302,6 +311,11 @@
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.grounded = true;
+      this.winchBoostTimer = 0;
+      for (const m of this.mechanisms) {
+        m.timer = 0;
+        m.activeTimer = 0;
+      }
       this.harpoon.reset();
       this.harpoon.syncTip(this.carriageX, this.railY);
       this.particles = [];
@@ -315,6 +329,29 @@
       this.ui.hud.classList.remove('hidden');
       if (this.ui.touchControls) this.ui.touchControls.classList.remove('hidden');
       this._updateHUD();
+    }
+
+    interactMechanism() {
+      for (const m of this.mechanisms) {
+        if (Math.abs(this.player.x - m.x) <= m.radius + 16 && m.ready) {
+          m.trigger();
+          if (m.type === 'winch') {
+            this.winchBoostTimer = 6.0;
+            this.sound.catchItem(true);
+            this._spawnBurst(m.x, m.y - 10, CFG.COLORS.brassBright, 14, 130);
+            this._addFloatingText(m.x, m.y - 36, 'WINCH BOOST +50%!', CFG.COLORS.brassBright, 1.15);
+          } else {
+            this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 8);
+            this.score += 40;
+            this.sound.collect(true);
+            this._spawnBurst(m.x, m.y - 12, CFG.COLORS.aether, 16, 135);
+            this._addFloatingText(m.x, m.y - 36, '+8s SIPHON  +40', CFG.COLORS.aetherBright, 1.15);
+            this._checkCycleAdvance();
+          }
+          return true;
+        }
+      }
+      return false;
     }
 
     fireHarpoon() {
@@ -502,9 +539,18 @@
         this.harpoon.state === 'retracting' &&
         (this.pointerDown || this.keys[' '] || this.keys['s'] || this.keys['arrowdown']);
 
+      // Update dock mechanisms (winch-tether & water drip siphon)
+      for (const m of this.mechanisms) {
+        m.update(dt, this.width, this.railY);
+      }
+      if (this.winchBoostTimer > 0) {
+        this.winchBoostTimer = Math.max(0, this.winchBoostTimer - dt);
+      }
+
       // Harpoon state machine
+      const winchMult = this.winchBoostTimer > 0 ? 1.5 : 1.0;
       if (this.harpoon.state === 'extending') {
-        this.harpoon.length += CFG.HARPOON_LAUNCH_SPEED * dt;
+        this.harpoon.length += CFG.HARPOON_LAUNCH_SPEED * winchMult * dt;
         this.harpoon.syncTip(this.carriageX, this.railY);
 
         // Out of bounds?
@@ -548,6 +594,7 @@
         if (this.harpoon.boosting) {
           reelSpeed *= CFG.HARPOON_BOOST_MULTIPLIER;
         }
+        reelSpeed *= winchMult;
         this.harpoon.length = Math.max(this.harpoon.baseLength, this.harpoon.length - reelSpeed * dt);
         this.harpoon.syncTip(this.carriageX, this.railY);
 
