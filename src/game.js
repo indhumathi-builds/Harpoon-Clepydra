@@ -113,6 +113,7 @@
         overlayGameOver: document.getElementById('overlay-gameover'),
         overlayVictory: document.getElementById('overlay-victory'),
         victoryHeading: document.getElementById('victory-heading'),
+        victorySubtitle: document.getElementById('victory-subtitle'),
         vicScore: document.getElementById('vic-score'),
         vicUnlocked: document.getElementById('vic-unlocked'),
         btnContinue: document.getElementById('btn-continue'),
@@ -714,8 +715,8 @@
       if (this.mode !== 'playing') return;
       if (this.score < this.targetScore) return;
 
-      const isFinalLevel = this.cycle >= 3;
-      const nextLevel = Math.min(3, this.cycle + 1);
+      const isFinalLevel = this.cycle >= 4;
+      const nextLevel = Math.min(4, this.cycle + 1);
       if (nextLevel > this.unlockedLevel) {
         this.unlockedLevel = nextLevel;
         saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
@@ -727,7 +728,12 @@
       this.sound.cycleUp();
       this.mode = 'paused';
       if (this.ui.victoryHeading) {
-        this.ui.victoryHeading.textContent = isFinalLevel ? 'ALL 3 LEVELS COMPLETE!' : `LEVEL ${this.cycle} COMPLETE`;
+        this.ui.victoryHeading.textContent = isFinalLevel ? 'ALL 4 LEVELS COMPLETE!' : `LEVEL ${this.cycle} COMPLETE`;
+      }
+      if (this.ui.victorySubtitle) {
+        this.ui.victorySubtitle.textContent = isFinalLevel
+          ? 'You conquered the Sky-Whale Cloud Dock and restored the Harpoon Clepsydra!'
+          : `Level ${nextLevel} unlocked! Ready for the next sky-dock challenge?`;
       }
       if (this.ui.vicScore) this.ui.vicScore.textContent = Math.floor(this.score);
       if (this.ui.vicUnlocked) this.ui.vicUnlocked.textContent = isFinalLevel ? 'MAX' : `LVL ${this.unlockedLevel}`;
