@@ -178,10 +178,15 @@
       // 9. Harpoon line + aim preview + head + caught target
       this.drawHarpoon(game, time);
 
-      // 11. Carriage turret & controllable sky-dock character
+      // 11. Carriage turret, controllable sky-dock character & snapping winch cables
       this.drawCarriage(game.carriageX, railY, game.harpoon.angle, game.freezeTimer > 0);
       if (game.player) {
         this.drawCharacter(game.player, time);
+      }
+      if (game.cables) {
+        for (const c of game.cables) {
+          this.drawSnappingCable(c, time);
+        }
       }
 
       // 11. Particles
@@ -786,6 +791,55 @@
       ctx.strokeStyle = COLORS.brassBright;
       ctx.lineWidth = 1.5;
       ctx.stroke();
+    }
+
+    drawSnappingCable(c, time) {
+      const ctx = this.ctx;
+      ctx.save();
+      if (c.phase === 'warning') {
+        const pulse = 0.35 + (Math.sin(time * 18) * 0.5 + 0.5) * 0.55;
+        ctx.strokeStyle = `rgba(255, 98, 88, ${pulse})`;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.topY);
+        ctx.lineTo(c.x, c.bottomY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Warning diamond beacon at rail level
+        ctx.fillStyle = `rgba(255, 88, 78, ${0.65 + pulse * 0.35})`;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.topY - 12);
+        ctx.lineTo(c.x + 9, c.topY - 2);
+        ctx.lineTo(c.x, c.topY + 8);
+        ctx.lineTo(c.x - 9, c.topY - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (c.phase === 'snap') {
+        const jitter = (Math.random() * 2 - 1) * 5;
+        ctx.strokeStyle = '#ffdf9a';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.topY);
+        ctx.quadraticCurveTo(c.x + jitter * 2, (c.topY + c.bottomY) * 0.5, c.x - jitter, c.bottomY);
+        ctx.stroke();
+        ctx.strokeStyle = COLORS.danger;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        const alpha = Math.max(0, c.timer / c.maxTimer);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = COLORS.danger;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.topY);
+        ctx.lineTo(c.x + 8, c.topY + 90);
+        ctx.moveTo(c.x - 6, c.bottomY - 110);
+        ctx.lineTo(c.x, c.bottomY);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     drawCharacter(player, time) {

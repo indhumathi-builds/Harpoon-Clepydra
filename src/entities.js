@@ -308,6 +308,36 @@
     }
   }
 
+  class SnappingCable {
+    constructor(x, topY, bottomY) {
+      this.x = x;
+      this.topY = topY;
+      this.bottomY = bottomY;
+      this.phase = 'warning'; // 'warning' | 'snap' | 'fade'
+      this.timer = 1.6;
+      this.maxTimer = 1.6;
+      this.hitPlayer = false;
+      this.done = false;
+    }
+
+    update(dt) {
+      this.timer -= dt;
+      if (this.phase === 'warning' && this.timer <= 0) {
+        this.phase = 'snap';
+        this.timer = 0.36;
+        this.maxTimer = 0.36;
+        return 'snapped';
+      } else if (this.phase === 'snap' && this.timer <= 0) {
+        this.phase = 'fade';
+        this.timer = 0.45;
+        this.maxTimer = 0.45;
+      } else if (this.phase === 'fade' && this.timer <= 0) {
+        this.done = true;
+      }
+      return null;
+    }
+  }
+
   HC.Particle = Particle;
   HC.FloatingText = FloatingText;
   HC.Bubble = Bubble;
@@ -317,4 +347,5 @@
   HC.DockMechanism = DockMechanism;
   HC.Gate = Gate;
   HC.PolarityBlock = PolarityBlock;
+  HC.SnappingCable = SnappingCable;
 })(window);

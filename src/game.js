@@ -52,6 +52,8 @@
       this.bridgeProgress = 0;
       this.bridgeRewarded = false;
       this.winchBoostTimer = 0;
+      this.cables = [];
+      this.cableSpawnTimer = 6.0;
 
       this.targets = [];
       this.particles = [];
@@ -341,6 +343,8 @@
       this.bridgeActive = false;
       this.bridgeProgress = 0;
       this.bridgeRewarded = false;
+      this.cables = [];
+      this.cableSpawnTimer = 5.5;
       this.harpoon.reset();
       this.harpoon.syncTip(this.carriageX, this.railY);
       this.particles = [];
@@ -722,6 +726,33 @@
         }
       } else {
         this.harpoon.syncTip(this.carriageX, this.railY);
+      }
+
+      // Snapping winch cables hazard spawning & collision
+      this.cableSpawnTimer -= dt;
+      if (this.cableSpawnTimer <= 0 && this.cables.length < Math.min(3, this.cycle)) {
+        const margin = (this.railMargin || CFG.RAIL_MARGIN) + 28;
+        const cx = rand(margin, Math.max(margin + 20, this.width - margin));
+        this.cables.push(new HC.SnappingCable(cx, this.railY - 40, this.height - 20));
+        this.cableSpawnTimer = Math.max(4.5, 9.5 - (this.cycle - 1) * 0.9);
+      }
+      for (let i = this.cables.length - 1; i >= 0; i--) {
+        const c = this.cables[i];
+        const evt = c.update(dt);
+        if (evt === 'snapped') {
+          this.sound.mineHit();
+          this._triggerShake(7, 0.22);
+          this._spawnBurst(c.x, this.railY, CFG.COLORS.danger, 14, 160);
+        }
+        if (c.phase === 'snap' && !c.hitPlayer && Math.abs(this.player.x - c.x) < 18 && this.player.y > this.railY - 28) {
+          c.hitPlayer = true;
+          this.timeLeft = Math.max(0, this.timeLeft - 5);
+          this.combo = 0;
+          this._triggerShake(11, 0.28);
+          this._spawnBurst(this.player.x, this.player.y - 14, CFG.COLORS.danger, 18, 190);
+          this._addFloatingText(this.player.x, this.player.y - 44, 'SNAPPED! -5s', CFG.COLORS.danger, 1.2);
+        }
+        if (c.done) this.cables.splice(i, 1);
       }
 
       // Keep targets populated
