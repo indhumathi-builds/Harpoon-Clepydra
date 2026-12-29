@@ -713,7 +713,7 @@
 
     _checkCycleAdvance() {
       if (this.mode !== 'playing') return;
-      if (this.score < this.targetScore) return;
+      if (this.score < this.targetScore || !this.bridgeActive) return;
 
       const isFinalLevel = this.cycle >= 4;
       const nextLevel = Math.min(4, this.cycle + 1);
