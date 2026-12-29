@@ -147,10 +147,10 @@
       this.groundY = groundY;
       this.vx = 0;
       this.vy = 0;
-      this.maxSpeed = 380;
-      this.accel = 2600;
-      this.airAccel = 1850;
-      this.friction = 2200;
+      this.maxSpeed = 385;
+      this.accel = 3000;
+      this.airAccel = 2000;
+      this.friction = 1900;
       this.gravity = 1380;
       this.fallGravityMult = 1.38;
       this.maxFallSpeed = 820;

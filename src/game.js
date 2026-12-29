@@ -24,7 +24,7 @@
       this.score = 0;
       this.highScore = loadHighScore(CFG.STORAGE_KEY);
       this.cycle = 1;
-      this.unlockedLevel = Math.max(1, loadHighScore('harpoon_clepsydra_unlocked_v1') || 1);
+      this.unlockedLevel = clamp(loadHighScore('harpoon_clepsydra_unlocked_v1') || 1, 1, 4);
       this.lives = 3;
       this.targetScore = CFG.BASE_TARGET_SCORE;
       this.caughtCount = 0;
@@ -390,7 +390,7 @@
       this.mode = 'playing';
       this.score = 0;
       this.cycle = 1;
-      this.unlockedLevel = Math.max(1, loadHighScore('harpoon_clepsydra_unlocked_v1') || 1);
+      this.unlockedLevel = clamp(loadHighScore('harpoon_clepsydra_unlocked_v1') || 1, 1, 4);
       this.lives = 3;
       this.targetScore = CFG.BASE_TARGET_SCORE;
       this.caughtCount = 0;
@@ -717,10 +717,8 @@
 
       const isFinalLevel = this.cycle >= 4;
       const nextLevel = Math.min(4, this.cycle + 1);
-      if (nextLevel > this.unlockedLevel) {
-        this.unlockedLevel = nextLevel;
-        saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
-      }
+      this.unlockedLevel = clamp(Math.max(this.unlockedLevel, nextLevel), 1, 4);
+      saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
       if (isFinalLevel && this.score > this.highScore) {
         this.highScore = Math.floor(this.score);
         saveHighScore(CFG.STORAGE_KEY, this.highScore);
