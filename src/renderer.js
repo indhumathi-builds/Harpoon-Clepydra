@@ -695,7 +695,10 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = g.open ? COLORS.aetherBright : COLORS.brassBright;
-      ctx.fillText(g.open ? 'OPEN' : `${Math.round(g.targetRatio * 100)}%`, 0, -56);
+      const label = g.timedDuration > 0
+        ? (g.open ? `${g.openTimer.toFixed(1)}s` : 'E · OPEN')
+        : (g.open ? 'OPEN' : `${Math.round(g.targetRatio * 100)}%`);
+      ctx.fillText(label, 0, -56);
 
       ctx.restore();
     }

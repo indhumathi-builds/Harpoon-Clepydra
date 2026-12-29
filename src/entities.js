@@ -301,25 +301,44 @@
   }
 
   class Gate {
-    constructor(label, xRatio, vesselKey, targetRatio, tolerance = 0.14) {
+    constructor(label, xRatio, vesselKey, targetRatio, tolerance = 0.14, timedDuration = 0) {
       this.label = label;
       this.xRatio = xRatio;
       this.x = 0;
       this.y = 0;
-      this.vesselKey = vesselKey; // 'siphon' | 'clepsydra'
+      this.vesselKey = vesselKey; // 'siphon' | 'clepsydra' | 'timed'
       this.targetRatio = targetRatio;
       this.tolerance = tolerance;
+      this.timedDuration = timedDuration; // > 0 for timed gate
+      this.openTimer = 0;
       this.open = false;
       this.openProgress = 0; // 0 = closed, 1 = open
       this.rewarded = false;
     }
 
+    activateTimed() {
+      if (this.timedDuration <= 0) return false;
+      this.openTimer = this.timedDuration;
+      this.open = true;
+      return true;
+    }
+
     update(dt, width, railY, levelRatio) {
       this.x = width * this.xRatio;
       this.y = railY;
-      const matches = Math.abs(levelRatio - this.targetRatio) <= this.tolerance;
-      const justOpened = matches && !this.open;
-      this.open = matches;
+      let justOpened = false;
+      if (this.timedDuration > 0) {
+        if (this.openTimer > 0) {
+          this.openTimer = Math.max(0, this.openTimer - dt);
+        }
+        const isOpen = this.openTimer > 0;
+        justOpened = isOpen && !this.open;
+        this.open = isOpen;
+      } else {
+        const matches = Math.abs(levelRatio - this.targetRatio) <= this.tolerance;
+        justOpened = matches && !this.open;
+        this.open = matches;
+      }
       const goal = this.open ? 1 : 0;
       this.openProgress += (goal - this.openProgress) * Math.min(1, dt * 6);
       return justOpened;

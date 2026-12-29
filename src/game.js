@@ -512,7 +512,20 @@
     }
 
     interactMechanism() {
-      // Check polarity blocks first (slide opposite blocks together to activate bridge)
+      // Check timed gates first (press E nearby to open for a few seconds)
+      if (this.gates) {
+        for (const g of this.gates) {
+          if (g.timedDuration > 0 && Math.abs(this.player.x - g.x) <= 52) {
+            g.activateTimed();
+            this.sound.gateOpen();
+            this._spawnBurst(g.x, g.y - 16, CFG.COLORS.aetherBright, 12, 110);
+            this._addFloatingText(g.x, g.y - 48, `OPEN ${g.timedDuration.toFixed(1)}s`, CFG.COLORS.aetherBright, 1.05);
+            return true;
+          }
+        }
+      }
+
+      // Check polarity blocks (slide opposite blocks together to activate bridge)
       if (this.polarityBlocks) {
         for (const b of this.polarityBlocks) {
           if (Math.abs(this.player.x - b.x) <= 44) {
@@ -670,9 +683,10 @@
         this.bridgeRewarded = false;
         this.cableSpawnTimer = 3.2;
       } else {
-        // Guided beginner Level 1 layout: zero gate obstruction to siphon or polarity blocks
+        // Guided beginner Level 1 layout: zero gate obstruction to siphon + timed gate between polarity blocks
         this.gates = [
           new HC.Gate('AQUEDUCT GATE', 0.86, 'siphon', 0.75, 0.16),
+          new HC.Gate('PULSE GATE', 0.43, 'timed', 1, 0, 4.5),
         ];
         if (this.polarityBlocks && this.polarityBlocks.length === 2) {
           this.polarityBlocks[0].targetXRatio = 0.34;
