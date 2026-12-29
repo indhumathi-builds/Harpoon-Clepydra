@@ -65,53 +65,79 @@
         ctx.translate((Math.random() * 2 - 1) * mag, (Math.random() * 2 - 1) * mag);
       }
 
-      // 1. Deep chamber sky / upper hall
+      // 1. Fantasy twilight-azure sky-sea backdrop
       const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-      bgGrad.addColorStop(0, '#0f2c38');
-      bgGrad.addColorStop(0.22, '#0b222e');
-      bgGrad.addColorStop(0.6, '#071822');
-      bgGrad.addColorStop(1, '#040b11');
+      bgGrad.addColorStop(0, '#12304c');
+      bgGrad.addColorStop(0.28, '#1e4b6d');
+      bgGrad.addColorStop(0.58, '#2d6178');
+      bgGrad.addColorStop(0.84, '#1b354b');
+      bgGrad.addColorStop(1, '#0c1b2c');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Parallax background clockwork gears
-      this.drawGear(w * 0.14, h * 0.62, Math.min(w, h) * 0.2, 16, time * 0.08, 'rgba(212, 166, 87, 0.045)', 'rgba(212, 166, 87, 0.11)', Math.min(w, h) * 0.06);
-      this.drawGear(w * 0.86, h * 0.48, Math.min(w, h) * 0.17, 14, -time * 0.11, 'rgba(212, 166, 87, 0.045)', 'rgba(212, 166, 87, 0.11)', Math.min(w, h) * 0.05);
-      this.drawGear(w * 0.72, h * 0.82, Math.min(w, h) * 0.12, 12, time * 0.16, 'rgba(75, 228, 224, 0.035)', 'rgba(75, 228, 224, 0.09)', Math.min(w, h) * 0.035);
+      // Warm horizon sun glow behind the cloud dock
+      const sunGrad = ctx.createRadialGradient(w * 0.5, h * 0.24, 18, w * 0.5, h * 0.24, Math.max(w, h) * 0.6);
+      sunGrad.addColorStop(0, 'rgba(255, 224, 150, 0.34)');
+      sunGrad.addColorStop(0.35, 'rgba(242, 184, 114, 0.14)');
+      sunGrad.addColorStop(1, 'rgba(18, 48, 76, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, w, h);
 
-      // 3. Diegetic central Clepsydra water-clock dial
-      this.drawClepsydraDial(w * 0.5, h * 0.56, Math.min(w, h) * 0.23, game.timeRatio, game.freezeTimer > 0, time);
+      // 2. Distant drifting sky-whales gliding through the clouds
+      this.drawSkyWhale(w, h, time, 0.66, 0.19, 1, 0.018, 0.34);
+      this.drawSkyWhale(w, h, time + 18, 0.44, 0.13, -1, 0.012, 0.22);
 
-      // 4. Underwater caustic shafts
+      // 3. Layered parallax cloud banks
+      this.drawCloudLayer(w, h, h * 0.78, 34, 0.012, time, 'rgba(218, 232, 245, 0.14)', 7);
+      this.drawCloudLayer(w, h, h * 0.89, 44, 0.02, time + 5, 'rgba(235, 242, 250, 0.18)', 8);
+
+      // 4. Floating sky-dock platforms & moored water-clock towers
+      this.drawFloatingPlatform(w * 0.14, h * 0.46 + Math.sin(time * 0.7) * 5, Math.min(w * 0.16, 150), 22, time, true);
+      this.drawFloatingPlatform(w * 0.86, h * 0.42 + Math.sin(time * 0.6 + 1.7) * 6, Math.min(w * 0.16, 150), 22, time + 1.5, true);
+      this.drawFloatingPlatform(w * 0.18, h * 0.74 + Math.sin(time * 0.8 + 0.8) * 4, Math.min(w * 0.13, 120), 18, time + 3, false);
+      this.drawFloatingPlatform(w * 0.82, h * 0.72 + Math.sin(time * 0.75 + 2.5) * 4, Math.min(w * 0.13, 120), 18, time + 4, false);
+
+      // 5. Magical clockwork machinery (rotating gears & arcane astrolabe rings)
+      this.drawGear(w * 0.14, h * 0.62, Math.min(w, h) * 0.18, 16, time * 0.09, 'rgba(212, 166, 87, 0.065)', 'rgba(242, 207, 131, 0.18)', Math.min(w, h) * 0.055);
+      this.drawGear(w * 0.86, h * 0.54, Math.min(w, h) * 0.16, 14, -time * 0.11, 'rgba(212, 166, 87, 0.065)', 'rgba(242, 207, 131, 0.18)', Math.min(w, h) * 0.048);
+      this.drawGear(w * 0.72, h * 0.82, Math.min(w, h) * 0.11, 12, time * 0.16, 'rgba(75, 228, 224, 0.05)', 'rgba(75, 228, 224, 0.16)', Math.min(w, h) * 0.032);
+      this.drawAstrolabeRing(w * 0.5, h * 0.56, Math.min(w, h) * 0.275, time, game.freezeTimer > 0);
+
+      // 6. Diegetic central Clepsydra water-clock dial
+      this.drawClepsydraDial(w * 0.5, h * 0.56, Math.min(w, h) * 0.225, game.timeRatio, game.freezeTimer > 0, time);
+
+      // 7. Sunbeam & aether light shafts through the cloud dock
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       for (let i = 0; i < 4; i++) {
         const baseX = w * (0.18 + i * 0.22) + Math.sin(time * 0.35 + i * 1.9) * 28;
-        const rayGrad = ctx.createLinearGradient(baseX, waterY, baseX + 60, h);
-        rayGrad.addColorStop(0, 'rgba(75, 228, 224, 0.09)');
-        rayGrad.addColorStop(0.65, 'rgba(75, 228, 224, 0.025)');
+        const rayGrad = ctx.createLinearGradient(baseX, waterY - 40, baseX + 70, h);
+        rayGrad.addColorStop(0, 'rgba(255, 232, 175, 0.12)');
+        rayGrad.addColorStop(0.55, 'rgba(75, 228, 224, 0.045)');
         rayGrad.addColorStop(1, 'rgba(75, 228, 224, 0)');
         ctx.fillStyle = rayGrad;
         ctx.beginPath();
-        ctx.moveTo(baseX - 36, waterY);
-        ctx.lineTo(baseX + 36, waterY);
-        ctx.lineTo(baseX + 125, h);
-        ctx.lineTo(baseX - 5, h);
+        ctx.moveTo(baseX - 38, waterY - 30);
+        ctx.lineTo(baseX + 38, waterY - 30);
+        ctx.lineTo(baseX + 135, h);
+        ctx.lineTo(baseX - 8, h);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      // 5. Ambient bubbles
+      // 8. Luminous rising aether droplets / sky motes
       for (const b of game.bubbles) {
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(170, 246, 245, ${b.alpha})`;
+        ctx.strokeStyle = `rgba(210, 250, 255, ${b.alpha})`;
+        ctx.fillStyle = `rgba(255, 236, 179, ${b.alpha * 0.25})`;
+        ctx.fill();
         ctx.lineWidth = 1;
         ctx.stroke();
       }
 
-      // 6. Water surface wave
+      // 9. Cloud-tide / aether current horizon separating the upper rail dock from the sky-harbor
       this.drawWaterSurface(w, waterY, time, game.freezeTimer > 0);
 
       // 7. Targets
@@ -153,6 +179,182 @@
         ctx.restore();
       }
 
+      ctx.restore();
+    }
+
+    drawCloudLayer(w, h, baseY, puffRadius, speed, time, color, count) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.fillStyle = color;
+      const span = w + puffRadius * 8;
+      for (let i = 0; i < count; i++) {
+        const rawX = ((i / count) * span + time * speed * 100) % span;
+        const cx = rawX - puffRadius * 4;
+        const cy = baseY + Math.sin(i * 2.1 + time * 0.25) * 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy, puffRadius * 1.15, 0, Math.PI * 2);
+        ctx.arc(cx + puffRadius * 0.9, cy + 6, puffRadius * 0.85, 0, Math.PI * 2);
+        ctx.arc(cx - puffRadius * 0.85, cy + 8, puffRadius * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawSkyWhale(w, h, time, yRatio, scaleFactor, dir, speed, opacity) {
+      const ctx = this.ctx;
+      const size = Math.min(w, h) * scaleFactor;
+      const span = w + size * 2.6;
+      const travel = (time * speed * w) % span;
+      const cx = dir > 0 ? travel - size * 1.3 : w + size * 1.3 - travel;
+      const cy = h * yRatio + Math.sin(time * 0.55 + yRatio * 10) * 16;
+      const tailWag = Math.sin(time * 1.6) * size * 0.14;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(dir, 1);
+      ctx.globalAlpha = opacity;
+
+      // Whale body silhouette
+      ctx.fillStyle = '#0e2438';
+      ctx.beginPath();
+      ctx.moveTo(size * 0.72, 0);
+      ctx.bezierCurveTo(size * 0.55, -size * 0.28, -size * 0.18, -size * 0.26, -size * 0.72, tailWag * 0.45);
+      // Fluke tail
+      ctx.lineTo(-size * 0.96, -size * 0.22 + tailWag);
+      ctx.lineTo(-size * 0.84, tailWag * 0.65);
+      ctx.lineTo(-size * 0.96, size * 0.24 + tailWag);
+      ctx.lineTo(-size * 0.7, size * 0.08 + tailWag * 0.4);
+      // Belly
+      ctx.bezierCurveTo(-size * 0.16, size * 0.24, size * 0.48, size * 0.26, size * 0.72, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pectoral wing-fin
+      ctx.beginPath();
+      ctx.moveTo(size * 0.18, size * 0.12);
+      ctx.quadraticCurveTo(-size * 0.02, size * 0.44, -size * 0.24, size * 0.28);
+      ctx.quadraticCurveTo(-size * 0.06, size * 0.2, size * 0.04, size * 0.12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing arcane whale runes along the flank
+      ctx.fillStyle = COLORS.aether;
+      for (let i = 0; i < 4; i++) {
+        const rx = size * (0.28 - i * 0.18);
+        const ry = Math.sin(i * 0.9) * size * 0.04;
+        ctx.beginPath();
+        ctx.arc(rx, ry, Math.max(2, size * 0.022), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle lantern eye
+      ctx.fillStyle = COLORS.gold;
+      ctx.beginPath();
+      ctx.arc(size * 0.46, -size * 0.04, Math.max(2, size * 0.022), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawFloatingPlatform(x, y, width, height, time, hasWaterClock) {
+      const ctx = this.ctx;
+      const hw = width * 0.5;
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Hanging mooring chains & glowing aether crystals underneath
+      ctx.strokeStyle = 'rgba(212, 166, 87, 0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.6, height);
+      ctx.lineTo(-hw * 0.4, height + 42);
+      ctx.moveTo(hw * 0.6, height);
+      ctx.lineTo(hw * 0.4, height + 42);
+      ctx.stroke();
+
+      // Underside rocky / brass hull
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.9, height * 0.4);
+      ctx.lineTo(hw * 0.9, height * 0.4);
+      ctx.lineTo(hw * 0.55, height * 1.6);
+      ctx.lineTo(0, height * 2.1);
+      ctx.lineTo(-hw * 0.55, height * 1.6);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(18, 34, 48, 0.68)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 166, 87, 0.25)';
+      ctx.stroke();
+
+      // Glowing levitation rune crystal under the platform
+      const pulse = 0.45 + Math.sin(time * 2.2) * 0.25;
+      ctx.fillStyle = `rgba(75, 228, 224, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(0, height * 1.55, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Timber & brass dock deck
+      ctx.fillStyle = 'rgba(122, 82, 42, 0.72)';
+      ctx.fillRect(-hw, 0, width, height * 0.55);
+      ctx.strokeStyle = 'rgba(242, 207, 131, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-hw, 0, width, height * 0.55);
+
+      // Optional mini water-clock tower pouring luminous water
+      if (hasWaterClock) {
+        const tw = 16;
+        const th = 38;
+        ctx.fillStyle = 'rgba(75, 228, 224, 0.18)';
+        ctx.strokeStyle = 'rgba(242, 207, 131, 0.4)';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-tw / 2, -th, tw, th);
+        ctx.strokeRect(-tw / 2, -th, tw, th);
+
+        // Glowing water level inside mini tower
+        const level = 0.45 + Math.sin(time * 1.2) * 0.15;
+        ctx.fillStyle = 'rgba(75, 228, 224, 0.42)';
+        ctx.fillRect(-tw / 2 + 2, -th * level, tw - 4, th * level - 2);
+
+        // Cap & lantern
+        ctx.fillStyle = 'rgba(212, 166, 87, 0.65)';
+        ctx.fillRect(-tw / 2 - 3, -th - 5, tw + 6, 5);
+
+        // Trickling aether stream into the cloud sea
+        ctx.strokeStyle = 'rgba(140, 240, 245, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 6]);
+        ctx.lineDashOffset = -time * 28;
+        ctx.beginPath();
+        ctx.moveTo(hw * 0.3, height * 0.55);
+        ctx.lineTo(hw * 0.3, height * 0.55 + 65);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    drawAstrolabeRing(cx, cy, r, time, frozen) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-time * 0.08);
+      ctx.strokeStyle = frozen ? 'rgba(175, 245, 255, 0.25)' : 'rgba(242, 207, 131, 0.18)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Orbiting arcane runes
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const rx = Math.cos(a) * r;
+        const ry = Math.sin(a) * r;
+        ctx.fillStyle = frozen ? 'rgba(200, 250, 255, 0.55)' : 'rgba(75, 228, 224, 0.45)';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
