@@ -40,11 +40,11 @@
       this.player = new HC.Character(this.carriageX, this.railY - 10);
       this.harpoon = new HC.Harpoon();
       this.mechanisms = [
-        new HC.DockMechanism('winch', 0.22, 12.0),
-        new HC.DockMechanism('siphon', 0.78, 10.0),
+        new HC.DockMechanism('winch', 0.18, 12.0),
+        new HC.DockMechanism('siphon', 0.70, 10.0),
       ];
       this.gates = [
-        new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.75, 0.16),
+        new HC.Gate('AQUEDUCT GATE', 0.86, 'siphon', 0.75, 0.16),
       ];
       this.polarityBlocks = [
         new HC.PolarityBlock('+', 0.34),
@@ -636,15 +636,15 @@
 
     _setupCycleLayout(cycleNum) {
       if (cycleNum >= 3) {
-        // Final challenging level: multiple gates, tight vessel combinations, fast moving hazards
+        // Final challenging level: accessible siphon & winch, 3 vessel-linked gates placed clear of siphon
         this.gates = [
-          new HC.Gate('CHRONOS GATE', 0.44, 'clepsydra', 0.55, 0.10),
-          new HC.Gate('AQUEDUCT GATE', 0.68, 'siphon', 0.52, 0.10),
-          new HC.Gate('VAULT GATE', 0.84, 'siphon', 0.35, 0.10),
+          new HC.Gate('CHRONOS GATE', 0.10, 'clepsydra', 0.55, 0.12),
+          new HC.Gate('AQUEDUCT GATE', 0.82, 'siphon', 0.52, 0.12),
+          new HC.Gate('VAULT GATE', 0.91, 'siphon', 0.35, 0.12),
         ];
         if (this.polarityBlocks && this.polarityBlocks.length === 2) {
-          this.polarityBlocks[0].targetXRatio = 0.24;
-          this.polarityBlocks[1].targetXRatio = 0.60;
+          this.polarityBlocks[0].targetXRatio = 0.28;
+          this.polarityBlocks[1].targetXRatio = 0.56;
           this.polarityBlocks[0].paired = false;
           this.polarityBlocks[1].paired = false;
         }
@@ -653,14 +653,14 @@
         this.bridgeRewarded = false;
         this.cableSpawnTimer = 2.4;
       } else if (cycleNum >= 2) {
-        // Medium-difficulty layout: multiple vessels, tighter water matching, wider bridge
+        // Medium-difficulty layout: multiple vessels, accessible siphon, non-blocking gates
         this.gates = [
-          new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.60, 0.13),
-          new HC.Gate('CHRONOS GATE', 0.44, 'clepsydra', 0.65, 0.14),
+          new HC.Gate('CHRONOS GATE', 0.10, 'clepsydra', 0.65, 0.14),
+          new HC.Gate('AQUEDUCT GATE', 0.86, 'siphon', 0.60, 0.14),
         ];
         if (this.polarityBlocks && this.polarityBlocks.length === 2) {
-          this.polarityBlocks[0].targetXRatio = 0.26;
-          this.polarityBlocks[1].targetXRatio = 0.58;
+          this.polarityBlocks[0].targetXRatio = 0.28;
+          this.polarityBlocks[1].targetXRatio = 0.56;
           this.polarityBlocks[0].paired = false;
           this.polarityBlocks[1].paired = false;
         }
@@ -669,9 +669,9 @@
         this.bridgeRewarded = false;
         this.cableSpawnTimer = 3.2;
       } else {
-        // Guided beginner Level 1 layout
+        // Guided beginner Level 1 layout: zero gate obstruction to siphon or polarity blocks
         this.gates = [
-          new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.75, 0.16),
+          new HC.Gate('AQUEDUCT GATE', 0.86, 'siphon', 0.75, 0.16),
         ];
         if (this.polarityBlocks && this.polarityBlocks.length === 2) {
           this.polarityBlocks[0].targetXRatio = 0.34;
