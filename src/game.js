@@ -143,13 +143,13 @@
       };
 
       this.ui.btnStart.addEventListener('click', () => this.start());
-      this.ui.btnRestart.addEventListener('click', () => this.start());
-      this.ui.btnRestartPause.addEventListener('click', () => this.start());
+      this.ui.btnRestart.addEventListener('click', () => this.retryCurrentLevel());
+      this.ui.btnRestartPause.addEventListener('click', () => this.retryCurrentLevel());
       if (this.ui.btnContinue) {
         this.ui.btnContinue.addEventListener('click', () => this.continueNextLevel());
       }
       if (this.ui.btnRetryVictory) {
-        this.ui.btnRetryVictory.addEventListener('click', () => this.start());
+        this.ui.btnRetryVictory.addEventListener('click', () => this.retryCurrentLevel());
       }
       if (this.ui.btnMenuVictory) {
         this.ui.btnMenuVictory.addEventListener('click', () => this.goToMainMenu());
@@ -687,20 +687,67 @@
       }
     }
 
+    retryCurrentLevel() {
+      this.sound.unlock();
+      this.mode = 'playing';
+      this.score = 0;
+      this.lives = 3;
+      this.targetScore = CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
+      this.caughtCount = 0;
+      this.combo = 0;
+      this.comboTimer = 0;
+      this.timeLeft = CFG.MAX_TIME;
+      this.displayTimeRatio = 1;
+      this.freezeTimer = 0;
+      this.shakeTime = 0;
+      this.carriageX = this.width / 2;
+      this.player.x = this.carriageX;
+      this.player.y = this.railY - 10;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.grounded = true;
+      this.winchBoostTimer = 0;
+      for (const m of this.mechanisms) {
+        m.timer = 0;
+        m.activeTimer = 0;
+        m.displayLevel = 1;
+      }
+      this.cables = [];
+      this._setupCycleLayout(this.cycle);
+      this.harpoon.reset();
+      this.harpoon.syncTip(this.carriageX, this.railY);
+      this.particles = [];
+      this.floatingTexts = [];
+      this.targets = [];
+      this._populateTargets(false);
+
+      this.ui.overlayTitle?.classList.add('hidden');
+      this.ui.overlayPause?.classList.add('hidden');
+      this.ui.overlayGameOver?.classList.add('hidden');
+      this.ui.overlayVictory?.classList.add('hidden');
+      this.ui.hud?.classList.remove('hidden');
+      this.ui.objectiveTracker?.classList.remove('hidden');
+      this.ui.touchControls?.classList.remove('hidden');
+      this._updateHUD();
+    }
+
     continueNextLevel() {
+      if (this.cycle >= 4) {
+        this.start();
+        return;
+      }
       this.cycle += 1;
-      this.targetScore += CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
-      this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 10);
+      this.score = 0;
+      this.lives = 3;
+      this.targetScore = CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
+      this.timeLeft = CFG.MAX_TIME;
+      this.displayTimeRatio = 1;
+      this.cables = [];
       this._setupCycleLayout(this.cycle);
       if (this.ui.overlayVictory) this.ui.overlayVictory.classList.add('hidden');
       this.mode = 'playing';
       this.lastFrame = performance.now();
       this._showCycleBanner(this.cycle);
-      // Update live victory check ONLY after manual player updates (never on title/paused)
-      if (this._allObjectivesComplete()) {
-        this._checkCycleAdvance();
-      }
-
       this._updateHUD();
     }
 
