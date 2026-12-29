@@ -37,7 +37,10 @@ body {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   background: radial-gradient(circle at 50% 0%, #164454 0%, #091a24 55%, #050d13 100%);
 }
 
@@ -46,6 +49,8 @@ body {
   width: 100%;
   height: 100%;
   cursor: crosshair;
+  touch-action: none;
+  will-change: transform;
 }
 
 .hidden {
@@ -62,7 +67,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 20px;
+  padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left));
   pointer-events: none;
   z-index: 10;
   background: linear-gradient(180deg, rgba(4, 12, 18, 0.78) 0%, rgba(4, 12, 18, 0) 100%);
@@ -417,18 +422,74 @@ kbd {
   }
 }
 
+/* Mobile touch rail controls */
+.touch-controls {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  display: none;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.touch-btn {
+  pointer-events: auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: var(--brass-bright);
+  background: rgba(8, 24, 34, 0.72);
+  border: 1px solid var(--border-brass);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.touch-btn:active,
+.touch-btn.active {
+  background: rgba(212, 166, 87, 0.28);
+  transform: scale(0.94);
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .touch-controls:not(.hidden) {
+    display: flex;
+  }
+}
+
 @media (max-width: 640px) {
   .hud {
     flex-wrap: wrap;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  }
+  .hud-card {
+    min-width: 60px;
+    padding: 4px 8px;
+  }
+  .hud-value {
+    font-size: 16px;
   }
   .hud-timer-wrap {
     order: 3;
     max-width: 100%;
     flex-basis: 100%;
   }
+  .icon-btn {
+    padding: 6px 9px;
+    font-size: 10px;
+  }
   .controls-grid {
     grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 24px 20px;
   }
   .title {
     font-size: 30px;

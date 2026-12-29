@@ -7,7 +7,7 @@
   class Game {
     constructor(canvas) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
+      this.ctx = canvas.getContext('2d', { alpha: false });
       this.renderer = new HC.Renderer(this.ctx);
       this.sound = new HC.SoundEngine();
 
@@ -87,6 +87,9 @@
         btnResume: document.getElementById('btn-resume'),
         btnRestartPause: document.getElementById('btn-restart-pause'),
         btnRestart: document.getElementById('btn-restart'),
+        touchControls: document.getElementById('touch-controls'),
+        touchLeft: document.getElementById('touch-left'),
+        touchRight: document.getElementById('touch-right'),
       };
 
       this.ui.btnStart.addEventListener('click', () => this.start());
@@ -95,10 +98,44 @@
       this.ui.btnResume.addEventListener('click', () => this.togglePause());
       this.ui.btnPause.addEventListener('click', () => this.togglePause());
       this.ui.btnMute.addEventListener('click', () => this.toggleMute());
+
+      // Mobile touch carriage movement buttons
+      this._bindTouchHold(this.ui.touchLeft, 'touchLeft');
+      this._bindTouchHold(this.ui.touchRight, 'touchRight');
+    }
+
+    _bindTouchHold(el, keyName) {
+      if (!el) return;
+      const startHold = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.keys[keyName] = true;
+        el.classList.add('active');
+      };
+      const endHold = (e) => {
+        e.preventDefault();
+        this.keys[keyName] = false;
+        el.classList.remove('active');
+      };
+      el.addEventListener('pointerdown', startHold);
+      el.addEventListener('pointerup', endHold);
+      el.addEventListener('pointercancel', endHold);
+      el.addEventListener('pointerleave', endHold);
     }
 
     _bindEvents() {
-      window.addEventListener('resize', () => this.resize());
+      const scheduleResize = () => {
+        if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
+        this._resizeRaf = requestAnimationFrame(() => this.resize());
+      };
+      window.addEventListener('resize', scheduleResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleResize);
+      }
+      if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+        this._resizeObserver = new ResizeObserver(scheduleResize);
+        this._resizeObserver.observe(this.canvas.parentElement);
+      }
 
       window.addEventListener('keydown', (e) => {
         const key = e.key.toLowerCase();
@@ -152,16 +189,41 @@
     }
 
     resize() {
+      const prevW = this.width || window.innerWidth;
+      const prevH = this.height || window.innerHeight;
+      const rect = this.canvas.parentElement
+        ? this.canvas.parentElement.getBoundingClientRect()
+        : { width: window.innerWidth, height: window.innerHeight };
+
+      const newW = Math.max(240, Math.round(rect.width || window.innerWidth));
+      const newH = Math.max(240, Math.round(rect.height || window.innerHeight));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
-      this.canvas.width = Math.round(this.width * dpr);
-      this.canvas.height = Math.round(this.height * dpr);
+
+      this.width = newW;
+      this.height = newH;
+      this.canvas.width = Math.round(newW * dpr);
+      this.canvas.height = Math.round(newH * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      this.railY = this.height * CFG.RAIL_Y_RATIO;
-      this.waterY = this.height * CFG.WATER_Y_RATIO;
-      this.carriageX = clamp(this.carriageX, CFG.RAIL_MARGIN, this.width - CFG.RAIL_MARGIN);
+      // Keep rail and water cleanly proportioned on compact/portrait screens
+      const isCompact = newW <= 640;
+      this.railY = newH * (isCompact ? Math.max(CFG.RAIL_Y_RATIO, 0.19) : CFG.RAIL_Y_RATIO);
+      this.waterY = newH * (isCompact ? Math.max(CFG.WATER_Y_RATIO, 0.25) : CFG.WATER_Y_RATIO);
+      this.railMargin = isCompact ? 38 : CFG.RAIL_MARGIN;
+
+      const scaleX = newW / prevW;
+      const scaleY = newH / prevH;
+      this.carriageX = clamp(this.carriageX * scaleX, this.railMargin, newW - this.railMargin);
+
+      // Proportionally reposition existing targets inside the new viewport
+      const minY = this.waterY + 55;
+      const maxY = Math.max(minY + 40, newH - 56);
+      for (const t of this.targets) {
+        t.x = clamp(t.x * scaleX, t.radius + 20, Math.max(t.radius + 24, newW - t.radius - 20));
+        t.baseY = clamp(t.baseY * scaleY, minY, maxY);
+        t.y = clamp(t.y * scaleY, minY, maxY);
+      }
+
       this.harpoon.syncTip(this.carriageX, this.railY);
     }
 
@@ -217,6 +279,7 @@
       this.ui.overlayPause.classList.add('hidden');
       this.ui.overlayGameOver.classList.add('hidden');
       this.ui.hud.classList.remove('hidden');
+      if (this.ui.touchControls) this.ui.touchControls.classList.remove('hidden');
       this._updateHUD();
     }
 
@@ -322,6 +385,7 @@
       this.ui.goCycle.textContent = this.cycle;
       this.ui.goCaught.textContent = this.caughtCount;
       this.ui.overlayGameOver.classList.remove('hidden');
+      if (this.ui.touchControls) this.ui.touchControls.classList.add('hidden');
     }
 
     _updateHUD() {
@@ -357,15 +421,16 @@
         return;
       }
 
-      // Carriage movement (A/D or Left/Right)
+      // Carriage movement (A/D, Left/Right, or mobile touch buttons)
       let move = 0;
-      if (this.keys['a'] || this.keys['arrowleft']) move -= 1;
-      if (this.keys['d'] || this.keys['arrowright']) move += 1;
+      if (this.keys['a'] || this.keys['arrowleft'] || this.keys['touchLeft']) move -= 1;
+      if (this.keys['d'] || this.keys['arrowright'] || this.keys['touchRight']) move += 1;
       if (move !== 0) {
+        const margin = this.railMargin || CFG.RAIL_MARGIN;
         this.carriageX = clamp(
           this.carriageX + move * CFG.CARRIAGE_SPEED * dt,
-          CFG.RAIL_MARGIN,
-          this.width - CFG.RAIL_MARGIN
+          margin,
+          this.width - margin
         );
       }
 
