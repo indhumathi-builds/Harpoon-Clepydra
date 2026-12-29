@@ -491,6 +491,72 @@ kbd {
   }
 }
 
+/* Live Objective Tracker */
+.objective-tracker {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(6, 18, 26, 0.78);
+  border: 1px solid var(--border-brass);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  z-index: 10;
+  min-width: 195px;
+}
+
+.tracker-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--brass-bright);
+  margin-bottom: 2px;
+}
+
+.tracker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.tracker-row strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(212, 166, 87, 0.55);
+  flex-shrink: 0;
+}
+
+.tracker-row.done .tracker-dot {
+  background: var(--aether);
+  box-shadow: 0 0 8px var(--aether);
+}
+
+.tracker-row.done strong {
+  color: var(--aether);
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .objective-tracker {
+    bottom: auto;
+    top: auto;
+    bottom: max(84px, calc(env(safe-area-inset-bottom) + 74px));
+    padding: 7px 10px;
+    min-width: 165px;
+  }
+}
+
 /* Mobile touch rail controls */
 .touch-controls {
   position: absolute;

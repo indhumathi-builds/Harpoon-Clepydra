@@ -94,6 +94,13 @@
         timerSec: document.getElementById('hud-timer-sec'),
         vesselClock: document.getElementById('hud-vessel-clock'),
         vesselSiphon: document.getElementById('hud-vessel-siphon'),
+        objectiveTracker: document.getElementById('objective-tracker'),
+        objVessel: document.getElementById('obj-vessel'),
+        objVesselText: document.getElementById('obj-vessel-text'),
+        objGate: document.getElementById('obj-gate'),
+        objGateText: document.getElementById('obj-gate-text'),
+        objBridge: document.getElementById('obj-bridge'),
+        objBridgeText: document.getElementById('obj-bridge-text'),
         combo: document.getElementById('hud-combo'),
         timerFill: document.getElementById('hud-timer-fill'),
         btnMute: document.getElementById('btn-mute'),
@@ -367,6 +374,7 @@
       this.ui.overlayPause.classList.add('hidden');
       this.ui.overlayGameOver.classList.add('hidden');
       this.ui.hud.classList.remove('hidden');
+      if (this.ui.objectiveTracker) this.ui.objectiveTracker.classList.remove('hidden');
       if (this.ui.touchControls) this.ui.touchControls.classList.remove('hidden');
       this._updateHUD();
     }
@@ -579,6 +587,7 @@
       this.ui.goCycle.textContent = this.cycle;
       this.ui.goCaught.textContent = this.caughtCount;
       this.ui.overlayGameOver.classList.remove('hidden');
+      if (this.ui.objectiveTracker) this.ui.objectiveTracker.classList.add('hidden');
       if (this.ui.touchControls) this.ui.touchControls.classList.add('hidden');
     }
 
@@ -609,11 +618,28 @@
       this.ui.timerFill.classList.toggle('low', this.timeRatio < 0.25 && this.freezeTimer <= 0);
       this.ui.timerFill.classList.toggle('frozen', this.freezeTimer > 0);
 
-      if (this.combo >= 2) {
+      if (this.ui.combo && this.combo >= 2) {
         this.ui.combo.textContent = `x${this.combo}`;
         this.ui.combo.classList.remove('hidden');
-      } else {
+      } else if (this.ui.combo) {
         this.ui.combo.classList.add('hidden');
+      }
+
+      // Live Objective Tracker updates
+      if (this.ui.objVessel && this.gates && this.gates[0]) {
+        const g = this.gates[0];
+        const siphon = this.mechanisms ? this.mechanisms.find((m) => m.type === 'siphon') : null;
+        const pct = siphon ? Math.round(siphon.displayLevel * 100) : 0;
+        const targetPct = Math.round(g.targetRatio * 100);
+        this.ui.objVesselText.textContent = `${pct}% / ${targetPct}%`;
+        this.ui.objVessel.classList.toggle('done', g.open);
+
+        this.ui.objGateText.textContent = g.open ? 'OPEN' : 'LOCKED';
+        this.ui.objGate.classList.toggle('done', g.open);
+      }
+      if (this.ui.objBridge) {
+        this.ui.objBridgeText.textContent = this.bridgeActive ? 'ACTIVE' : 'UNPAIRED';
+        this.ui.objBridge.classList.toggle('done', this.bridgeActive);
       }
     }
 
