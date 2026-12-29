@@ -567,12 +567,48 @@
       }, 1600);
     }
 
+    _setupCycleLayout(cycleNum) {
+      if (cycleNum >= 2) {
+        // Medium-difficulty layout: multiple vessels, tighter water matching, wider bridge
+        this.gates = [
+          new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.60, 0.13),
+          new HC.Gate('CHRONOS GATE', 0.44, 'clepsydra', 0.65, 0.14),
+        ];
+        if (this.polarityBlocks && this.polarityBlocks.length === 2) {
+          this.polarityBlocks[0].targetXRatio = 0.26;
+          this.polarityBlocks[1].targetXRatio = 0.58;
+          this.polarityBlocks[0].paired = false;
+          this.polarityBlocks[1].paired = false;
+        }
+        this.bridgeActive = false;
+        this.bridgeProgress = 0;
+        this.bridgeRewarded = false;
+        this.cableSpawnTimer = 3.2;
+      } else {
+        // Guided beginner Level 1 layout
+        this.gates = [
+          new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.75, 0.16),
+        ];
+        if (this.polarityBlocks && this.polarityBlocks.length === 2) {
+          this.polarityBlocks[0].targetXRatio = 0.34;
+          this.polarityBlocks[1].targetXRatio = 0.52;
+          this.polarityBlocks[0].paired = false;
+          this.polarityBlocks[1].paired = false;
+        }
+        this.bridgeActive = false;
+        this.bridgeProgress = 0;
+        this.bridgeRewarded = false;
+        this.cableSpawnTimer = 6.5;
+      }
+    }
+
     _checkCycleAdvance() {
       if (this.score >= this.targetScore) {
         this.cycle += 1;
         this.targetScore += CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
         this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 10);
         this.sound.cycleUp();
+        this._setupCycleLayout(this.cycle);
         this._showCycleBanner(this.cycle);
         this._addFloatingText(this.carriageX, this.railY + 46, '+10s CYCLE BONUS', CFG.COLORS.gold, 1.15);
       }
