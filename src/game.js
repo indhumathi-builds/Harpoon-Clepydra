@@ -137,6 +137,8 @@
         touchControls: document.getElementById('touch-controls'),
         touchLeft: document.getElementById('touch-left'),
         touchRight: document.getElementById('touch-right'),
+        touchJump: document.getElementById('touch-jump'),
+        touchInteract: document.getElementById('touch-interact'),
       };
 
       this.ui.btnStart.addEventListener('click', () => this.start());
@@ -173,9 +175,31 @@
         });
       }
 
-      // Mobile touch carriage movement buttons
+      // Mobile touch carriage movement, jump, and interact buttons
       this._bindTouchHold(this.ui.touchLeft, 'touchLeft');
       this._bindTouchHold(this.ui.touchRight, 'touchRight');
+      if (this.ui.touchJump) {
+        this.ui.touchJump.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.mode === 'playing' && this.player.jump()) {
+            this.sound.jump();
+            this._spawnBurst(this.player.x, this.railY - 6, 'rgba(235, 245, 250, 0.85)', 5, 65);
+          }
+        });
+        this.ui.touchJump.addEventListener('pointerup', () => this.player.cutJump());
+        this.ui.touchJump.addEventListener('pointercancel', () => this.player.cutJump());
+      }
+      if (this.ui.touchInteract) {
+        this.ui.touchInteract.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.sound.unlock();
+          if (this.mode === 'playing') {
+            this.interactMechanism();
+          }
+        });
+      }
     }
 
     _bindTouchHold(el, keyName) {

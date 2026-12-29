@@ -638,6 +638,19 @@ kbd {
   z-index: 12;
 }
 
+.touch-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.touch-btn-action {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--aether-bright);
+  border-color: rgba(75, 228, 224, 0.55);
+}
+
 .touch-btn {
   pointer-events: auto;
   width: 56px;
