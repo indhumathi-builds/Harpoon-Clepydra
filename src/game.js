@@ -714,22 +714,27 @@
       if (this.mode !== 'playing') return;
       if (this.score < this.targetScore) return;
 
-      const nextLevel = this.cycle + 1;
+      const isFinalLevel = this.cycle >= 3;
+      const nextLevel = Math.min(3, this.cycle + 1);
       if (nextLevel > this.unlockedLevel) {
         this.unlockedLevel = nextLevel;
         saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
       }
+      if (isFinalLevel && this.score > this.highScore) {
+        this.highScore = Math.floor(this.score);
+        saveHighScore(CFG.STORAGE_KEY, this.highScore);
+      }
       this.sound.cycleUp();
       this.mode = 'paused';
-      if (this.ui.victoryHeading) this.ui.victoryHeading.textContent = `LEVEL ${this.cycle} COMPLETE`;
-      if (this.ui.vicScore) this.ui.vicScore.textContent = Math.floor(this.score);
-      if (this.ui.vicUnlocked) this.ui.vicUnlocked.textContent = `LVL ${this.unlockedLevel}`;
-      if (this.ui.overlayVictory) this.ui.overlayVictory.classList.remove('hidden');
-      // Update live victory check ONLY after manual player updates (never on title/paused)
-      if (this._allObjectivesComplete()) {
-        this._checkCycleAdvance();
+      if (this.ui.victoryHeading) {
+        this.ui.victoryHeading.textContent = isFinalLevel ? 'ALL 3 LEVELS COMPLETE!' : `LEVEL ${this.cycle} COMPLETE`;
       }
-
+      if (this.ui.vicScore) this.ui.vicScore.textContent = Math.floor(this.score);
+      if (this.ui.vicUnlocked) this.ui.vicUnlocked.textContent = isFinalLevel ? 'MAX' : `LVL ${this.unlockedLevel}`;
+      if (this.ui.btnContinue) {
+        this.ui.btnContinue.classList.toggle('hidden', isFinalLevel);
+      }
+      if (this.ui.overlayVictory) this.ui.overlayVictory.classList.remove('hidden');
       this._updateHUD();
     }
 
