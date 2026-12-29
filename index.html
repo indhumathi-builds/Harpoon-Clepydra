@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harpoon Clepsydra</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Harpoon Clepsydra game canvas"></canvas>
+
+    <!-- Top minimal brass HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">CYCLE</span>
+          <span id="hud-cycle" class="hud-value">1</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">TARGET</span>
+          <span id="hud-target" class="hud-value">350</span>
+        </div>
+      </div>
+
+      <div class="hud-timer-wrap">
+        <div class="hud-timer-meta">
+          <span class="hud-label">CLEPSYDRA</span>
+          <span id="hud-combo" class="hud-combo hidden">x2</span>
+        </div>
+        <div class="timer-track">
+          <div id="hud-timer-fill" class="timer-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle sound">
+          SFX ON
+        </button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause game">
+          PAUSE
+        </button>
+      </div>
+    </header>
+
+    <!-- Title Overlay -->
+    <section id="overlay-title" class="overlay">
+      <div class="panel">
+        <div class="emblem">
+          <span class="emblem-ring"></span>
+          <span class="emblem-core"></span>
+        </div>
+        <h1 class="title">HARPOON<br /><span>CLEPSYDRA</span></h1>
+        <p class="subtitle">
+          A sunken bronze water clock is draining fast. Launch your tethered harpoon to recover
+          <strong>aether ampoules</strong> and <strong>clockwork relics</strong> before the vessel runs dry.
+        </p>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>Mouse</kbd> Aim turret</div>
+          <div class="control-item"><kbd>Click</kbd> / <kbd>Space</kbd> Fire &amp; boost reel</div>
+          <div class="control-item"><kbd>A</kbd> / <kbd>D</kbd> Move carriage</div>
+          <div class="control-item"><kbd>P</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Mute</div>
+        </div>
+        <button id="btn-start" class="primary-btn">DESCEND &amp; PLAY</button>
+        <p id="title-highscore" class="highscore-note">BEST: 0</p>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="panel panel-compact">
+        <h2 class="overlay-heading">PAUSED</h2>
+        <p class="subtitle">The water clock holds its breath.</p>
+        <div class="button-row">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cycle Clear Banner -->
+    <div id="cycle-banner" class="cycle-banner hidden">
+      <span class="cycle-banner-kicker">CYCLE COMPLETE</span>
+      <span id="cycle-banner-text" class="cycle-banner-title">CYCLE 2</span>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="panel panel-compact">
+        <h2 class="overlay-heading">VESSEL DRY</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="hud-label">SCORE</span>
+            <span id="go-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">BEST</span>
+            <span id="go-best" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">CYCLE</span>
+            <span id="go-cycle" class="stat-value">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">CAUGHT</span>
+            <span id="go-caught" class="stat-value">0</span>
+          </div>
+        </div>
+        <button id="btn-restart" class="primary-btn">PLAY AGAIN</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Clean modular scripts (no CORS issues when opened directly or served) -->
+  <script src="src/config.js"></script>
+  <script src="src/utils.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/entities.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

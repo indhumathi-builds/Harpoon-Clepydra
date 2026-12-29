@@ -1,0 +1,528 @@
+/* Harpoon Clepsydra — Core game engine & state machine */
+(function (root) {
+  const HC = (root.HC = root.HC || {});
+  const CFG = HC.CONFIG;
+  const { clamp, rand, dist, loadHighScore, saveHighScore } = HC.Utils;
+
+  class Game {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.renderer = new HC.Renderer(this.ctx);
+      this.sound = new HC.SoundEngine();
+
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+      this.railY = this.height * CFG.RAIL_Y_RATIO;
+      this.waterY = this.height * CFG.WATER_Y_RATIO;
+
+      this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'gameover'
+      this.elapsed = 0;
+      this.lastFrame = 0;
+      this.rafId = null;
+
+      this.score = 0;
+      this.highScore = loadHighScore(CFG.STORAGE_KEY);
+      this.cycle = 1;
+      this.targetScore = CFG.BASE_TARGET_SCORE;
+      this.caughtCount = 0;
+      this.combo = 0;
+      this.comboTimer = 0;
+
+      this.timeLeft = CFG.MAX_TIME;
+      this.freezeTimer = 0;
+      this.tickCooldown = 0;
+
+      this.carriageX = this.width / 2;
+      this.harpoon = new HC.Harpoon();
+
+      this.targets = [];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.bubbles = [];
+
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
+
+      this.keys = {};
+      this.pointerX = this.width / 2;
+      this.pointerY = this.height * 0.6;
+      this.pointerDown = false;
+
+      this._bindUI();
+      this._bindEvents();
+      this.resize();
+      this._initBubbles();
+      this._populateTargets(true);
+      this.harpoon.syncTip(this.carriageX, this.railY);
+      this._syncTitleHighScore();
+      this._startLoop();
+    }
+
+    get timeRatio() {
+      return clamp(this.timeLeft / CFG.MAX_TIME, 0, 1);
+    }
+
+    _bindUI() {
+      this.ui = {
+        hud: document.getElementById('hud'),
+        score: document.getElementById('hud-score'),
+        cycle: document.getElementById('hud-cycle'),
+        target: document.getElementById('hud-target'),
+        combo: document.getElementById('hud-combo'),
+        timerFill: document.getElementById('hud-timer-fill'),
+        btnMute: document.getElementById('btn-mute'),
+        btnPause: document.getElementById('btn-pause'),
+        overlayTitle: document.getElementById('overlay-title'),
+        overlayPause: document.getElementById('overlay-pause'),
+        overlayGameOver: document.getElementById('overlay-gameover'),
+        titleHighScore: document.getElementById('title-highscore'),
+        cycleBanner: document.getElementById('cycle-banner'),
+        cycleBannerText: document.getElementById('cycle-banner-text'),
+        goScore: document.getElementById('go-score'),
+        goBest: document.getElementById('go-best'),
+        goCycle: document.getElementById('go-cycle'),
+        goCaught: document.getElementById('go-caught'),
+        btnStart: document.getElementById('btn-start'),
+        btnResume: document.getElementById('btn-resume'),
+        btnRestartPause: document.getElementById('btn-restart-pause'),
+        btnRestart: document.getElementById('btn-restart'),
+      };
+
+      this.ui.btnStart.addEventListener('click', () => this.start());
+      this.ui.btnRestart.addEventListener('click', () => this.start());
+      this.ui.btnRestartPause.addEventListener('click', () => this.start());
+      this.ui.btnResume.addEventListener('click', () => this.togglePause());
+      this.ui.btnPause.addEventListener('click', () => this.togglePause());
+      this.ui.btnMute.addEventListener('click', () => this.toggleMute());
+    }
+
+    _bindEvents() {
+      window.addEventListener('resize', () => this.resize());
+
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        this.keys[key] = true;
+
+        if (key === 'm') {
+          this.toggleMute();
+          return;
+        }
+        if ((key === 'p' || key === 'escape') && (this.mode === 'playing' || this.mode === 'paused')) {
+          this.togglePause();
+          return;
+        }
+        if (key === 'r' && (this.mode === 'playing' || this.mode === 'paused' || this.mode === 'gameover')) {
+          this.start();
+          return;
+        }
+        if (key === ' ' && this.mode === 'playing') {
+          e.preventDefault();
+          this.sound.unlock();
+          this.fireHarpoon();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        this.keys[e.key.toLowerCase()] = false;
+      });
+
+      this.canvas.addEventListener('pointermove', (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        this.pointerX = e.clientX - rect.left;
+        this.pointerY = e.clientY - rect.top;
+      });
+
+      this.canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        this.sound.unlock();
+        this.pointerDown = true;
+        if (this.mode === 'playing') {
+          const rect = this.canvas.getBoundingClientRect();
+          this.pointerX = e.clientX - rect.left;
+          this.pointerY = e.clientY - rect.top;
+          this._updateAimAngle();
+          this.fireHarpoon();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        this.pointerDown = false;
+      });
+    }
+
+    resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+      this.canvas.width = Math.round(this.width * dpr);
+      this.canvas.height = Math.round(this.height * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      this.railY = this.height * CFG.RAIL_Y_RATIO;
+      this.waterY = this.height * CFG.WATER_Y_RATIO;
+      this.carriageX = clamp(this.carriageX, CFG.RAIL_MARGIN, this.width - CFG.RAIL_MARGIN);
+      this.harpoon.syncTip(this.carriageX, this.railY);
+    }
+
+    _initBubbles() {
+      this.bubbles = [];
+      for (let i = 0; i < 28; i++) {
+        this.bubbles.push(new HC.Bubble(this.width, this.height, this.waterY));
+      }
+    }
+
+    _syncTitleHighScore() {
+      this.ui.titleHighScore.textContent = `BEST: ${this.highScore}`;
+    }
+
+    toggleMute() {
+      this.sound.unlock();
+      const muted = this.sound.toggleMute();
+      this.ui.btnMute.textContent = muted ? 'SFX OFF' : 'SFX ON';
+    }
+
+    togglePause() {
+      if (this.mode === 'playing') {
+        this.mode = 'paused';
+        this.ui.overlayPause.classList.remove('hidden');
+      } else if (this.mode === 'paused') {
+        this.mode = 'playing';
+        this.ui.overlayPause.classList.add('hidden');
+        this.lastFrame = performance.now();
+      }
+    }
+
+    start() {
+      this.sound.unlock();
+      this.mode = 'playing';
+      this.score = 0;
+      this.cycle = 1;
+      this.targetScore = CFG.BASE_TARGET_SCORE;
+      this.caughtCount = 0;
+      this.combo = 0;
+      this.comboTimer = 0;
+      this.timeLeft = CFG.MAX_TIME;
+      this.freezeTimer = 0;
+      this.shakeTime = 0;
+      this.carriageX = this.width / 2;
+      this.harpoon.reset();
+      this.harpoon.syncTip(this.carriageX, this.railY);
+      this.particles = [];
+      this.floatingTexts = [];
+      this.targets = [];
+      this._populateTargets(false);
+
+      this.ui.overlayTitle.classList.add('hidden');
+      this.ui.overlayPause.classList.add('hidden');
+      this.ui.overlayGameOver.classList.add('hidden');
+      this.ui.hud.classList.remove('hidden');
+      this._updateHUD();
+    }
+
+    fireHarpoon() {
+      if (this.harpoon.state !== 'idle') return;
+      this.harpoon.state = 'extending';
+      this.sound.launch();
+      this._spawnBurst(this.harpoon.tipX, this.harpoon.tipY, CFG.COLORS.aetherBright, 6, 95);
+    }
+
+    _populateTargets(isTitlePreview) {
+      const desired = isTitlePreview ? 10 : Math.min(13, 8 + this.cycle);
+      while (this.targets.length < desired) {
+        this._spawnTarget();
+      }
+    }
+
+    _spawnTarget() {
+      const roll = Math.random();
+      let spec;
+      const mineChance = Math.min(0.24, 0.1 + (this.cycle - 1) * 0.03);
+      if (roll < 0.08) {
+        spec = CFG.TARGETS.pendulum;
+      } else if (roll < 0.08 + mineChance) {
+        spec = CFG.TARGETS.mine;
+      } else if (roll < 0.56) {
+        spec = CFG.TARGETS.ampoule;
+      } else if (roll < 0.8) {
+        spec = CFG.TARGETS.gearSmall;
+      } else {
+        spec = CFG.TARGETS.gearLarge;
+      }
+
+      const minY = this.waterY + 75;
+      const maxY = this.height - 62;
+      const y = rand(minY, Math.max(minY + 40, maxY));
+      const x = rand(spec.radius + 36, Math.max(spec.radius + 60, this.width - spec.radius - 36));
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      this.targets.push(new HC.Target(spec, x, y, dir, this.cycle));
+    }
+
+    _updateAimAngle() {
+      if (this.harpoon.state !== 'idle') return;
+      const dx = this.pointerX - this.carriageX;
+      const dy = Math.max(12, this.pointerY - this.railY);
+      const raw = Math.atan2(dy, dx);
+      this.harpoon.angle = clamp(raw, CFG.MIN_AIM_ANGLE, CFG.MAX_AIM_ANGLE);
+    }
+
+    _spawnBurst(x, y, color, count = 12, speed = 150) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = rand(speed * 0.35, speed);
+        this.particles.push(
+          new HC.Particle(x, y, Math.cos(a) * s, Math.sin(a) * s, rand(2, 4.5), color, rand(0.35, 0.75))
+        );
+      }
+    }
+
+    _addFloatingText(x, y, text, color, scale = 1) {
+      this.floatingTexts.push(new HC.FloatingText(x, y, text, color, scale));
+    }
+
+    _triggerShake(intensity, duration = 0.28) {
+      this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+      this.shakeTime = Math.max(this.shakeTime, duration);
+    }
+
+    _showCycleBanner(cycleNum) {
+      this.ui.cycleBannerText.textContent = `CYCLE ${cycleNum}`;
+      this.ui.cycleBanner.classList.remove('hidden');
+      // Restart CSS animation
+      void this.ui.cycleBanner.offsetWidth;
+      this.ui.cycleBanner.style.animation = 'none';
+      void this.ui.cycleBanner.offsetWidth;
+      this.ui.cycleBanner.style.animation = '';
+      clearTimeout(this._bannerTimeout);
+      this._bannerTimeout = setTimeout(() => {
+        this.ui.cycleBanner.classList.add('hidden');
+      }, 1600);
+    }
+
+    _checkCycleAdvance() {
+      if (this.score >= this.targetScore) {
+        this.cycle += 1;
+        this.targetScore += CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
+        this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 10);
+        this.sound.cycleUp();
+        this._showCycleBanner(this.cycle);
+        this._addFloatingText(this.carriageX, this.railY + 46, '+10s CYCLE BONUS', CFG.COLORS.gold, 1.15);
+      }
+    }
+
+    _endGame() {
+      this.mode = 'gameover';
+      if (this.score > this.highScore) {
+        this.highScore = Math.floor(this.score);
+        saveHighScore(CFG.STORAGE_KEY, this.highScore);
+      }
+      this._syncTitleHighScore();
+      this.ui.goScore.textContent = Math.floor(this.score);
+      this.ui.goBest.textContent = this.highScore;
+      this.ui.goCycle.textContent = this.cycle;
+      this.ui.goCaught.textContent = this.caughtCount;
+      this.ui.overlayGameOver.classList.remove('hidden');
+    }
+
+    _updateHUD() {
+      this.ui.score.textContent = Math.floor(this.score);
+      this.ui.cycle.textContent = this.cycle;
+      this.ui.target.textContent = this.targetScore;
+      this.ui.timerFill.style.width = `${this.timeRatio * 100}%`;
+      this.ui.timerFill.classList.toggle('low', this.timeRatio < 0.25 && this.freezeTimer <= 0);
+      this.ui.timerFill.classList.toggle('frozen', this.freezeTimer > 0);
+
+      if (this.combo >= 2) {
+        this.ui.combo.textContent = `x${this.combo}`;
+        this.ui.combo.classList.remove('hidden');
+      } else {
+        this.ui.combo.classList.add('hidden');
+      }
+    }
+
+    update(dt) {
+      this.elapsed += dt;
+
+      // Ambient bubbles always animate
+      for (const b of this.bubbles) {
+        b.update(dt, this.width, this.height, this.waterY, this.elapsed);
+      }
+
+      // Targets animate softly on title screen too
+      for (const t of this.targets) {
+        t.update(dt, this.width, this.elapsed);
+      }
+
+      if (this.mode !== 'playing') {
+        return;
+      }
+
+      // Carriage movement (A/D or Left/Right)
+      let move = 0;
+      if (this.keys['a'] || this.keys['arrowleft']) move -= 1;
+      if (this.keys['d'] || this.keys['arrowright']) move += 1;
+      if (move !== 0) {
+        this.carriageX = clamp(
+          this.carriageX + move * CFG.CARRIAGE_SPEED * dt,
+          CFG.RAIL_MARGIN,
+          this.width - CFG.RAIL_MARGIN
+        );
+      }
+
+      // Aim update
+      this._updateAimAngle();
+
+      // Combo decay
+      if (this.comboTimer > 0) {
+        this.comboTimer -= dt;
+        if (this.comboTimer <= 0) {
+          this.combo = 0;
+        }
+      }
+
+      // Clepsydra drain
+      if (this.freezeTimer > 0) {
+        this.freezeTimer = Math.max(0, this.freezeTimer - dt);
+      } else {
+        const drain = CFG.BASE_DRAIN_RATE + (this.cycle - 1) * CFG.CYCLE_DRAIN_STEP;
+        this.timeLeft = Math.max(0, this.timeLeft - drain * dt);
+        if (this.timeLeft <= 8 && this.timeLeft > 0) {
+          this.tickCooldown -= dt;
+          if (this.tickCooldown <= 0) {
+            this.sound.tick();
+            this.tickCooldown = 0.85;
+          }
+        }
+        if (this.timeLeft <= 0) {
+          this._updateHUD();
+          this._endGame();
+          return;
+        }
+      }
+
+      // Harpoon boost flag (hold click, Space, S, or Down while retracting)
+      this.harpoon.boosting =
+        this.harpoon.state === 'retracting' &&
+        (this.pointerDown || this.keys[' '] || this.keys['s'] || this.keys['arrowdown']);
+
+      // Harpoon state machine
+      if (this.harpoon.state === 'extending') {
+        this.harpoon.length += CFG.HARPOON_LAUNCH_SPEED * dt;
+        this.harpoon.syncTip(this.carriageX, this.railY);
+
+        // Out of bounds?
+        if (
+          this.harpoon.tipX < 12 ||
+          this.harpoon.tipX > this.width - 12 ||
+          this.harpoon.tipY > this.height - 12
+        ) {
+          this.harpoon.state = 'retracting';
+        } else {
+          // Collision check with targets
+          for (let i = 0; i < this.targets.length; i++) {
+            const t = this.targets[i];
+            if (dist(this.harpoon.tipX, this.harpoon.tipY, t.x, t.y) <= t.radius + 9) {
+              this.targets.splice(i, 1);
+              if (t.hazard) {
+                // Depth Mine hit!
+                this.sound.mineHit();
+                this.combo = 0;
+                this.timeLeft = Math.max(0, this.timeLeft + t.timeBonus);
+                this._triggerShake(10, 0.3);
+                this._spawnBurst(t.x, t.y, CFG.COLORS.danger, 22, 220);
+                this._addFloatingText(t.x, t.y - 10, `${t.timeBonus}s`, CFG.COLORS.danger, 1.25);
+                this.harpoon.state = 'retracting';
+              } else {
+                t.caught = true;
+                this.harpoon.caughtTarget = t;
+                this.harpoon.state = 'retracting';
+                this.sound.catchItem(t.weight > 1.3);
+                this._spawnBurst(t.x, t.y, t.color, 10, 120);
+              }
+              break;
+            }
+          }
+        }
+      } else if (this.harpoon.state === 'retracting') {
+        let reelSpeed = CFG.HARPOON_EMPTY_REEL_SPEED;
+        if (this.harpoon.caughtTarget) {
+          reelSpeed = CFG.HARPOON_BASE_REEL_SPEED / this.harpoon.caughtTarget.weight;
+        }
+        if (this.harpoon.boosting) {
+          reelSpeed *= CFG.HARPOON_BOOST_MULTIPLIER;
+        }
+        this.harpoon.length = Math.max(this.harpoon.baseLength, this.harpoon.length - reelSpeed * dt);
+        this.harpoon.syncTip(this.carriageX, this.railY);
+
+        if (this.harpoon.caughtTarget) {
+          this.harpoon.caughtTarget.x = this.harpoon.tipX;
+          this.harpoon.caughtTarget.y = this.harpoon.tipY;
+        }
+
+        if (this.harpoon.length <= this.harpoon.baseLength) {
+          if (this.harpoon.caughtTarget) {
+            const c = this.harpoon.caughtTarget;
+            this.harpoon.caughtTarget = null;
+            this.caughtCount += 1;
+            this.combo = Math.min(5, this.combo + 1);
+            this.comboTimer = 4.5;
+
+            const mult = 1 + (this.combo - 1) * 0.25;
+            const pts = Math.round(c.points * mult);
+            this.score += pts;
+            this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + c.timeBonus);
+
+            if (c.freeze) {
+              this.freezeTimer = CFG.FREEZE_DURATION;
+              this.sound.collectFreeze();
+              this._addFloatingText(this.carriageX, this.railY + 42, 'CHRONOS FREEZE!', '#d8fbff', 1.25);
+            } else {
+              this.sound.collect(this.combo >= 2);
+            }
+
+            this._spawnBurst(this.carriageX, this.railY + 18, c.color, 14, 150);
+            const bonusLabel = c.timeBonus > 0 ? `+${pts}  +${c.timeBonus}s` : `+${pts}`;
+            this._addFloatingText(this.carriageX, this.railY + 22, bonusLabel, c.color, this.combo >= 2 ? 1.15 : 1);
+            this._checkCycleAdvance();
+          }
+          this.harpoon.state = 'idle';
+        }
+      } else {
+        this.harpoon.syncTip(this.carriageX, this.railY);
+      }
+
+      // Keep targets populated
+      this._populateTargets(false);
+
+      // Update particles & floating texts
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        this.particles[i].update(dt);
+        if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+      }
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        this.floatingTexts[i].update(dt);
+        if (this.floatingTexts[i].life <= 0) this.floatingTexts.splice(i, 1);
+      }
+
+      if (this.shakeTime > 0) {
+        this.shakeTime = Math.max(0, this.shakeTime - dt);
+      }
+
+      this._updateHUD();
+    }
+
+    _startLoop() {
+      this.lastFrame = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
+        this.lastFrame = now;
+        this.update(dt);
+        this.renderer.render(this);
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  HC.Game = Game;
+})(window);
