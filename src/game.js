@@ -360,6 +360,67 @@
       this._updateHUD();
     }
 
+    _resolvePlayerCollisions(prevX) {
+      const p = this.player;
+      const pHalf = 10;
+
+      // 1. Closed gate collision (solid barrier until opened by connected vessel)
+      if (this.gates) {
+        for (const g of this.gates) {
+          if (g.openProgress < 0.7) {
+            const gHalf = 16;
+            const overlap = pHalf + gHalf - Math.abs(p.x - g.x);
+            if (overlap > 0 && p.y > this.railY - 42) {
+              p.x = prevX <= g.x ? g.x - (pHalf + gHalf) : g.x + (pHalf + gHalf);
+              p.vx = 0;
+            }
+          }
+        }
+      }
+
+      // 2. Polarity block collision (walk into blocks cleanly or jump over them)
+      if (this.polarityBlocks) {
+        for (const b of this.polarityBlocks) {
+          const bHalf = b.size * 0.5;
+          const bTop = b.y - b.size;
+          const withinX = Math.abs(p.x - b.x) < pHalf + bHalf;
+          if (!withinX) continue;
+
+          // Landing on top of a polarity block
+          if (p.vy >= 0 && p.y >= bTop && p.y <= bTop + 14) {
+            p.y = bTop;
+            p.vy = 0;
+            if (!p.grounded) {
+              p.grounded = true;
+              p.justLanded = true;
+              p.scaleX = 1.2;
+              p.scaleY = 0.82;
+            }
+          } else if (p.y > bTop + 8) {
+            // Side pushback to prevent overlapping
+            p.x = prevX <= b.x ? b.x - (pHalf + bHalf) : b.x + (pHalf + bHalf);
+            p.vx = 0;
+          }
+        }
+      }
+
+      // 3. Active magical bridge landing surface
+      if (this.bridgeActive && this.polarityBlocks && this.polarityBlocks.length === 2) {
+        const [a, b] = this.polarityBlocks;
+        const left = Math.min(a.x, b.x);
+        const right = Math.max(a.x, b.x);
+        const bridgeY = a.y - 12;
+        if (p.x >= left && p.x <= right && p.vy >= 0 && p.y >= bridgeY && p.y <= bridgeY + 12) {
+          p.y = bridgeY;
+          p.vy = 0;
+          if (!p.grounded) {
+            p.grounded = true;
+            p.justLanded = true;
+          }
+        }
+      }
+    }
+
     interactMechanism() {
       // Check polarity blocks first (slide opposite blocks together to activate bridge)
       if (this.polarityBlocks) {
@@ -548,7 +609,9 @@
       if (this.keys['a'] || this.keys['arrowleft'] || this.keys['touchLeft']) move -= 1;
       if (this.keys['d'] || this.keys['arrowright'] || this.keys['touchRight']) move += 1;
       const margin = this.railMargin || CFG.RAIL_MARGIN;
+      const prevPlayerX = this.player.x;
       this.player.update(dt, move, margin, this.width - margin, this.railY - 10);
+      this._resolvePlayerCollisions(prevPlayerX);
       this.carriageX = this.player.x;
       if (this.player.justLanded) {
         this._spawnBurst(this.player.x, this.railY - 4, 'rgba(242, 222, 178, 0.8)', 7, 75);
