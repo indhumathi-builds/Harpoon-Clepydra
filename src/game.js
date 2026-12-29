@@ -425,6 +425,7 @@
       this.bridgeRewarded = false;
       this.cables = [];
       this.cableSpawnTimer = 5.5;
+      this._setupCycleLayout(1);
       this.harpoon.reset();
       this.harpoon.syncTip(this.carriageX, this.railY);
       this.particles = [];
