@@ -56,17 +56,39 @@
         </div>
         <h1 class="title">HARPOON<br /><span>CLEPSYDRA</span></h1>
         <p class="subtitle">
-          A sunken bronze water clock is draining fast. Launch your tethered harpoon to recover
-          <strong>aether ampoules</strong> and <strong>clockwork relics</strong> before the vessel runs dry.
+          High above the clouds at the <strong>Sky-Whale Dock</strong>, an ancient water clock is running dry.
+          Launch your tethered harpoon to harvest <strong>aether ampoules</strong> and <strong>clockwork relics</strong>
+          while dodging depth mines before time slips away.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn">START</button>
+          <div class="button-row">
+            <button id="btn-instructions" class="secondary-btn">INSTRUCTIONS</button>
+            <button id="btn-title-sound" class="secondary-btn">SOUND: ON</button>
+          </div>
+        </div>
+        <p id="title-highscore" class="highscore-note">BEST: 0</p>
+      </div>
+    </section>
+
+    <!-- Instructions Overlay -->
+    <section id="overlay-instructions" class="overlay hidden">
+      <div class="panel">
+        <h2 class="overlay-heading">INSTRUCTIONS</h2>
+        <p class="subtitle">
+          Aim carefully, recover precious relics to fill your score target, and keep the Clepsydra vessel flowing.
         </p>
         <div class="controls-grid">
-          <div class="control-item"><kbd>Mouse</kbd> Aim turret</div>
-          <div class="control-item"><kbd>Click</kbd> / <kbd>Space</kbd> Fire &amp; boost reel</div>
-          <div class="control-item"><kbd>A</kbd> / <kbd>D</kbd> Move carriage</div>
-          <div class="control-item"><kbd>P</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Mute</div>
+          <div class="control-item"><kbd>Mouse</kbd> / Touch — Aim turret</div>
+          <div class="control-item"><kbd>Click</kbd> / <kbd>Space</kbd> — Fire &amp; boost reel</div>
+          <div class="control-item"><kbd>A</kbd> / <kbd>D</kbd> — Move carriage</div>
+          <div class="control-item"><kbd>P</kbd> Pause &nbsp;·&nbsp; <kbd>M</kbd> Sound</div>
         </div>
-        <button id="btn-start" class="primary-btn">DESCEND &amp; PLAY</button>
-        <p id="title-highscore" class="highscore-note">BEST: 0</p>
+        <p class="subtitle">
+          <strong>Aether Ampoules</strong> refill time · <strong>Brass Gears</strong> grant big points ·
+          <strong>Chronos Cores</strong> freeze the clock · avoid <strong>Depth Mines</strong>.
+        </p>
+        <button id="btn-close-instructions" class="primary-btn">BACK</button>
       </div>
     </section>
 

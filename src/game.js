@@ -84,6 +84,10 @@
         goCycle: document.getElementById('go-cycle'),
         goCaught: document.getElementById('go-caught'),
         btnStart: document.getElementById('btn-start'),
+        btnInstructions: document.getElementById('btn-instructions'),
+        btnCloseInstructions: document.getElementById('btn-close-instructions'),
+        btnTitleSound: document.getElementById('btn-title-sound'),
+        overlayInstructions: document.getElementById('overlay-instructions'),
         btnResume: document.getElementById('btn-resume'),
         btnRestartPause: document.getElementById('btn-restart-pause'),
         btnRestart: document.getElementById('btn-restart'),
@@ -98,6 +102,21 @@
       this.ui.btnResume.addEventListener('click', () => this.togglePause());
       this.ui.btnPause.addEventListener('click', () => this.togglePause());
       this.ui.btnMute.addEventListener('click', () => this.toggleMute());
+      if (this.ui.btnTitleSound) {
+        this.ui.btnTitleSound.addEventListener('click', () => this.toggleMute());
+      }
+      if (this.ui.btnInstructions) {
+        this.ui.btnInstructions.addEventListener('click', () => {
+          this.ui.overlayTitle.classList.add('hidden');
+          this.ui.overlayInstructions.classList.remove('hidden');
+        });
+      }
+      if (this.ui.btnCloseInstructions) {
+        this.ui.btnCloseInstructions.addEventListener('click', () => {
+          this.ui.overlayInstructions.classList.add('hidden');
+          this.ui.overlayTitle.classList.remove('hidden');
+        });
+      }
 
       // Mobile touch carriage movement buttons
       this._bindTouchHold(this.ui.touchLeft, 'touchLeft');
@@ -242,6 +261,9 @@
       this.sound.unlock();
       const muted = this.sound.toggleMute();
       this.ui.btnMute.textContent = muted ? 'SFX OFF' : 'SFX ON';
+      if (this.ui.btnTitleSound) {
+        this.ui.btnTitleSound.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+      }
     }
 
     togglePause() {

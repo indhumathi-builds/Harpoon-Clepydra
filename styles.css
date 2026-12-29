@@ -332,9 +332,23 @@ kbd {
   transform: translateY(-1px);
 }
 
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.title-actions .primary-btn {
+  width: 100%;
+  max-width: 260px;
+}
+
 .button-row {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
