@@ -116,6 +116,9 @@
         vicScore: document.getElementById('vic-score'),
         vicUnlocked: document.getElementById('vic-unlocked'),
         btnContinue: document.getElementById('btn-continue'),
+        btnRetryVictory: document.getElementById('btn-retry-victory'),
+        btnMenuVictory: document.getElementById('btn-menu-victory'),
+        btnMenuGameOver: document.getElementById('btn-menu-gameover'),
         titleHighScore: document.getElementById('title-highscore'),
         cycleBanner: document.getElementById('cycle-banner'),
         cycleBannerText: document.getElementById('cycle-banner-text'),
@@ -141,6 +144,15 @@
       this.ui.btnRestartPause.addEventListener('click', () => this.start());
       if (this.ui.btnContinue) {
         this.ui.btnContinue.addEventListener('click', () => this.continueNextLevel());
+      }
+      if (this.ui.btnRetryVictory) {
+        this.ui.btnRetryVictory.addEventListener('click', () => this.start());
+      }
+      if (this.ui.btnMenuVictory) {
+        this.ui.btnMenuVictory.addEventListener('click', () => this.goToMainMenu());
+      }
+      if (this.ui.btnMenuGameOver) {
+        this.ui.btnMenuGameOver.addEventListener('click', () => this.goToMainMenu());
       }
       this.ui.btnResume.addEventListener('click', () => this.togglePause());
       this.ui.btnPause.addEventListener('click', () => this.togglePause());
@@ -332,6 +344,19 @@
         this.ui.overlayPause.classList.add('hidden');
         this.lastFrame = performance.now();
       }
+    }
+
+    goToMainMenu() {
+      this.mode = 'title';
+      this.ui.overlayVictory?.classList.add('hidden');
+      this.ui.overlayGameOver?.classList.add('hidden');
+      this.ui.overlayPause?.classList.add('hidden');
+      this.ui.hud?.classList.add('hidden');
+      this.ui.objectiveTracker?.classList.add('hidden');
+      this.ui.beginnerHint?.classList.add('hidden');
+      this.ui.touchControls?.classList.add('hidden');
+      this.ui.overlayTitle?.classList.remove('hidden');
+      this._syncTitleHighScore();
     }
 
     start() {
