@@ -34,6 +34,7 @@
       this.tickCooldown = 0;
 
       this.carriageX = this.width / 2;
+      this.player = new HC.Character(this.carriageX, this.railY - 10);
       this.harpoon = new HC.Harpoon();
 
       this.targets = [];
@@ -177,6 +178,12 @@
           this.sound.unlock();
           this.fireHarpoon();
         }
+        if ((key === 'w' || key === 'arrowup') && this.mode === 'playing') {
+          e.preventDefault();
+          if (this.player.jump()) {
+            this._spawnBurst(this.player.x, this.railY - 6, 'rgba(235, 245, 250, 0.85)', 5, 65);
+          }
+        }
       });
 
       window.addEventListener('keyup', (e) => {
@@ -290,6 +297,11 @@
       this.freezeTimer = 0;
       this.shakeTime = 0;
       this.carriageX = this.width / 2;
+      this.player.x = this.carriageX;
+      this.player.y = this.railY - 10;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.grounded = true;
       this.harpoon.reset();
       this.harpoon.syncTip(this.carriageX, this.railY);
       this.particles = [];
@@ -443,17 +455,15 @@
         return;
       }
 
-      // Carriage movement (A/D, Left/Right, or mobile touch buttons)
+      // Carriage & character movement (A/D, Left/Right, or mobile touch buttons)
       let move = 0;
       if (this.keys['a'] || this.keys['arrowleft'] || this.keys['touchLeft']) move -= 1;
       if (this.keys['d'] || this.keys['arrowright'] || this.keys['touchRight']) move += 1;
-      if (move !== 0) {
-        const margin = this.railMargin || CFG.RAIL_MARGIN;
-        this.carriageX = clamp(
-          this.carriageX + move * CFG.CARRIAGE_SPEED * dt,
-          margin,
-          this.width - margin
-        );
+      const margin = this.railMargin || CFG.RAIL_MARGIN;
+      this.player.update(dt, move, margin, this.width - margin, this.railY - 10);
+      this.carriageX = this.player.x;
+      if (this.player.justLanded) {
+        this._spawnBurst(this.player.x, this.railY - 4, 'rgba(242, 222, 178, 0.8)', 7, 75);
       }
 
       // Aim update

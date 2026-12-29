@@ -140,9 +140,85 @@
     }
   }
 
+  class Character {
+    constructor(x, groundY) {
+      this.x = x;
+      this.y = groundY;
+      this.groundY = groundY;
+      this.vx = 0;
+      this.vy = 0;
+      this.maxSpeed = 380;
+      this.accel = 2600;
+      this.friction = 2200;
+      this.gravity = 1350;
+      this.jumpVel = -470;
+      this.grounded = true;
+      this.facing = 1;
+      this.runPhase = 0;
+      this.scaleX = 1;
+      this.scaleY = 1;
+      this.justLanded = false;
+    }
+
+    jump() {
+      if (!this.grounded) return false;
+      this.vy = this.jumpVel;
+      this.grounded = false;
+      this.scaleX = 0.8;
+      this.scaleY = 1.24;
+      return true;
+    }
+
+    update(dt, moveDir, minX, maxX, groundY) {
+      this.groundY = groundY;
+      this.justLanded = false;
+
+      // Smooth horizontal acceleration & friction
+      if (moveDir !== 0) {
+        this.vx += moveDir * this.accel * dt;
+        this.facing = moveDir > 0 ? 1 : -1;
+      } else if (Math.abs(this.vx) <= this.friction * dt) {
+        this.vx = 0;
+      } else {
+        this.vx -= Math.sign(this.vx) * this.friction * dt;
+      }
+      this.vx = clamp(this.vx, -this.maxSpeed, this.maxSpeed);
+      this.x = clamp(this.x + this.vx * dt, minX, maxX);
+
+      // Vertical physics (jump & landing)
+      if (!this.grounded) {
+        this.vy += this.gravity * dt;
+        this.y += this.vy * dt;
+        if (this.y >= this.groundY) {
+          this.y = this.groundY;
+          this.vy = 0;
+          this.grounded = true;
+          this.justLanded = true;
+          // Landing squash
+          this.scaleX = 1.26;
+          this.scaleY = 0.76;
+        }
+      } else {
+        this.y = this.groundY;
+      }
+
+      // Recover squash-and-stretch smoothly back to (1, 1)
+      this.scaleX += (1 - this.scaleX) * Math.min(1, dt * 14);
+      this.scaleY += (1 - this.scaleY) * Math.min(1, dt * 14);
+
+      // Run animation phase
+      if (this.grounded && Math.abs(this.vx) > 20) {
+        this.runPhase += dt * (Math.abs(this.vx) / 34);
+      } else {
+        this.runPhase += dt * 1.4; // subtle idle breathing
+      }
+    }
+  }
+
   HC.Particle = Particle;
   HC.FloatingText = FloatingText;
   HC.Bubble = Bubble;
   HC.Target = Target;
   HC.Harpoon = Harpoon;
+  HC.Character = Character;
 })(window);

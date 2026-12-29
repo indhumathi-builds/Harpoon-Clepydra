@@ -159,8 +159,11 @@
       // 9. Harpoon line + aim preview + head + caught target
       this.drawHarpoon(game, time);
 
-      // 10. Carriage turret
+      // 11. Carriage turret & controllable sky-dock character
       this.drawCarriage(game.carriageX, railY, game.harpoon.angle, game.freezeTimer > 0);
+      if (game.player) {
+        this.drawCharacter(game.player, time);
+      }
 
       // 11. Particles
       for (const p of game.particles) {
@@ -514,6 +517,78 @@
       ctx.strokeStyle = COLORS.brassBright;
       ctx.lineWidth = 1.5;
       ctx.stroke();
+    }
+
+    drawCharacter(player, time) {
+      const ctx = this.ctx;
+      const isMoving = player.grounded && Math.abs(player.vx) > 20;
+      const bob = isMoving ? Math.abs(Math.sin(player.runPhase * 2)) * 2.5 : Math.sin(time * 3) * 1.1;
+      const stride = isMoving ? Math.sin(player.runPhase * 2) * 7 : 0;
+      const jumpTuck = !player.grounded ? -3.5 : 0;
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.scale(player.facing * player.scaleX, player.scaleY);
+
+      // Fluttering scarf behind the character
+      ctx.strokeStyle = COLORS.aether;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, -22 - bob);
+      const wave = Math.sin(time * 10 + player.runPhase) * 3.5;
+      const tailLen = isMoving ? 15 : 10;
+      ctx.quadraticCurveTo(-10 - tailLen * 0.4, -20 - bob + wave, -tailLen - 6, -15 - bob + wave * 1.4);
+      ctx.stroke();
+
+      // Legs / boots (animated stride or jump tuck)
+      ctx.strokeStyle = '#3b2c1e';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-3, -10 - bob);
+      ctx.lineTo(-4 - stride, jumpTuck);
+      ctx.moveTo(3, -10 - bob);
+      ctx.lineTo(4 + stride, jumpTuck);
+      ctx.stroke();
+
+      // Brass coat torso
+      ctx.fillStyle = '#214c61';
+      ctx.strokeStyle = COLORS.brassBright;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(-8, -24 - bob, 16, 15, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Arm swing
+      ctx.strokeStyle = COLORS.brass;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(2, -20 - bob);
+      ctx.lineTo(4 - stride * 0.65, -13 - bob);
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = '#f2d0a4';
+      ctx.beginPath();
+      ctx.arc(0, -31 - bob, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass aviator cap & glowing cyan goggles
+      ctx.fillStyle = '#6f4b23';
+      ctx.beginPath();
+      ctx.arc(0, -32.5 - bob, 7.8, Math.PI, 0, false);
+      ctx.fill();
+
+      ctx.fillStyle = COLORS.aetherBright;
+      ctx.beginPath();
+      ctx.arc(4, -32 - bob, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.brass;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     drawCarriage(x, y, angle, frozen) {
