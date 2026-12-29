@@ -209,7 +209,11 @@
       });
 
       window.addEventListener('keyup', (e) => {
-        this.keys[e.key.toLowerCase()] = false;
+        const key = e.key.toLowerCase();
+        this.keys[key] = false;
+        if ((key === 'w' || key === 'arrowup') && this.mode === 'playing') {
+          this.player.cutJump();
+        }
       });
 
       this.canvas.addEventListener('pointermove', (e) => {

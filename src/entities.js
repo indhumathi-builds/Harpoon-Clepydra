@@ -149,9 +149,16 @@
       this.vy = 0;
       this.maxSpeed = 380;
       this.accel = 2600;
+      this.airAccel = 1850;
       this.friction = 2200;
-      this.gravity = 1350;
-      this.jumpVel = -470;
+      this.gravity = 1380;
+      this.fallGravityMult = 1.38;
+      this.maxFallSpeed = 820;
+      this.jumpVel = -490;
+      this.coyoteTime = 0.11;
+      this.coyoteTimer = 0;
+      this.jumpBufferTime = 0.12;
+      this.jumpBufferTimer = 0;
       this.grounded = true;
       this.facing = 1;
       this.runPhase = 0;
@@ -161,33 +168,63 @@
     }
 
     jump() {
-      if (!this.grounded) return false;
-      this.vy = this.jumpVel;
-      this.grounded = false;
-      this.scaleX = 0.8;
-      this.scaleY = 1.24;
-      return true;
+      this.jumpBufferTimer = this.jumpBufferTime;
+      if (this.grounded || this.coyoteTimer > 0) {
+        this.vy = this.jumpVel;
+        this.grounded = false;
+        this.coyoteTimer = 0;
+        this.jumpBufferTimer = 0;
+        this.scaleX = 0.8;
+        this.scaleY = 1.24;
+        return true;
+      }
+      return false;
+    }
+
+    cutJump() {
+      if (this.vy < -160) {
+        this.vy *= 0.55;
+      }
     }
 
     update(dt, moveDir, minX, maxX, groundY) {
       this.groundY = groundY;
       this.justLanded = false;
 
-      // Smooth horizontal acceleration & friction
-      if (moveDir !== 0) {
-        this.vx += moveDir * this.accel * dt;
-        this.facing = moveDir > 0 ? 1 : -1;
-      } else if (Math.abs(this.vx) <= this.friction * dt) {
-        this.vx = 0;
+      // Update coyote & jump buffer timers
+      if (this.grounded) {
+        this.coyoteTimer = this.coyoteTime;
       } else {
-        this.vx -= Math.sign(this.vx) * this.friction * dt;
+        this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+      }
+      if (this.jumpBufferTimer > 0) {
+        this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+        if (this.grounded || this.coyoteTimer > 0) {
+          this.jump();
+        }
+      }
+
+      // Smooth horizontal acceleration & friction (softer in mid-air)
+      const activeAccel = this.grounded ? this.accel : this.airAccel;
+      if (moveDir !== 0) {
+        this.vx += moveDir * activeAccel * dt;
+        this.facing = moveDir > 0 ? 1 : -1;
+      } else if (this.grounded) {
+        if (Math.abs(this.vx) <= this.friction * dt) {
+          this.vx = 0;
+        } else {
+          this.vx -= Math.sign(this.vx) * this.friction * dt;
+        }
+      } else {
+        this.vx *= Math.pow(0.88, dt * 60);
       }
       this.vx = clamp(this.vx, -this.maxSpeed, this.maxSpeed);
       this.x = clamp(this.x + this.vx * dt, minX, maxX);
 
-      // Vertical physics (jump & landing)
+      // Vertical physics (asymmetric gravity + terminal fall speed)
       if (!this.grounded) {
-        this.vy += this.gravity * dt;
+        const g = this.vy > 0 ? this.gravity * this.fallGravityMult : this.gravity;
+        this.vy = Math.min(this.maxFallSpeed, this.vy + g * dt);
         this.y += this.vy * dt;
         if (this.y >= this.groundY) {
           this.y = this.groundY;
