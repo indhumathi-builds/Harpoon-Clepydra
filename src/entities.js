@@ -289,6 +289,25 @@
     }
   }
 
+  class PolarityBlock {
+    constructor(polarity, xRatio) {
+      this.polarity = polarity; // '+' | '-'
+      this.xRatio = xRatio;
+      this.targetXRatio = xRatio;
+      this.x = 0;
+      this.y = 0;
+      this.size = 24;
+      this.paired = false;
+    }
+
+    update(dt, width, railY) {
+      this.y = railY - 10;
+      const targetX = width * this.targetXRatio;
+      if (this.x === 0) this.x = targetX;
+      this.x += (targetX - this.x) * Math.min(1, dt * 8);
+    }
+  }
+
   HC.Particle = Particle;
   HC.FloatingText = FloatingText;
   HC.Bubble = Bubble;
@@ -297,4 +316,5 @@
   HC.Character = Character;
   HC.DockMechanism = DockMechanism;
   HC.Gate = Gate;
+  HC.PolarityBlock = PolarityBlock;
 })(window);

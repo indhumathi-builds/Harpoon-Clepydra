@@ -153,8 +153,15 @@
         this.drawTarget(t, time);
       }
 
-      // 10. Top brass rail, vessel-linked gates & interactive dock mechanisms
+      // 10. Top brass rail, polarity blocks, magical bridge, vessel-linked gates & dock mechanisms
       this.drawRail(w, railY);
+      if (game.polarityBlocks) {
+        this.drawPolarityBridge(game.polarityBlocks, game.bridgeProgress || 0, time);
+        for (const b of game.polarityBlocks) {
+          const near = game.mode === 'playing' && game.player && Math.abs(game.player.x - b.x) <= 44;
+          this.drawPolarityBlock(b, time, near);
+        }
+      }
       if (game.gates) {
         const siphon = game.mechanisms ? game.mechanisms.find((m) => m.type === 'siphon') : null;
         for (const g of game.gates) {
@@ -508,6 +515,96 @@
       ctx.strokeStyle = frozen ? 'rgba(190, 250, 255, 0.65)' : 'rgba(75, 228, 224, 0.45)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawPolarityBridge(blocks, progress, time) {
+      if (!blocks || blocks.length < 2 || progress <= 0.02) return;
+      const ctx = this.ctx;
+      const [a, b] = blocks;
+      const midX = (a.x + b.x) * 0.5;
+      const halfSpan = Math.abs(b.x - a.x) * 0.5 * progress;
+      const y = a.y - 12;
+
+      ctx.save();
+      // Outer arcane glow
+      ctx.strokeStyle = `rgba(75, 228, 224, ${0.42 * progress})`;
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(midX - halfSpan, y);
+      ctx.lineTo(midX + halfSpan, y);
+      ctx.stroke();
+
+      // Core shimmering bridge deck
+      ctx.strokeStyle = `rgba(255, 244, 198, ${0.85 * progress})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(midX - halfSpan, y);
+      ctx.lineTo(midX + halfSpan, y);
+      ctx.stroke();
+
+      // Animated energy arc above bridge
+      ctx.strokeStyle = `rgba(110, 244, 244, ${0.65 * progress})`;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 6]);
+      ctx.lineDashOffset = -time * 26;
+      ctx.beginPath();
+      ctx.moveTo(midX - halfSpan, y - 6);
+      ctx.quadraticCurveTo(midX, y - 16 + Math.sin(time * 4) * 2, midX + halfSpan, y - 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    drawPolarityBlock(b, time, near) {
+      const ctx = this.ctx;
+      const isPos = b.polarity === '+';
+      const color = isPos ? COLORS.gold : COLORS.aether;
+      const glow = isPos ? 'rgba(255, 214, 102, 0.45)' : 'rgba(75, 228, 224, 0.45)';
+      const half = b.size * 0.5;
+
+      ctx.save();
+      ctx.translate(b.x, b.y - half);
+
+      if (b.paired) {
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, b.size * 1.1);
+        g.addColorStop(0, glow);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.size * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isPos ? 'rgba(78, 56, 18, 0.92)' : 'rgba(14, 52, 66, 0.92)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = b.paired ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-half, -half, b.size, b.size, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(b.polarity, 0, 1);
+
+      if (near && !b.paired) {
+        const bob = Math.sin(time * 6) * 2.5;
+        ctx.fillStyle = 'rgba(7, 20, 28, 0.88)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(-12, -half - 28 + bob, 24, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eef8f8';
+        ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('E', 0, -half - 19 + bob);
+      }
+
       ctx.restore();
     }
 

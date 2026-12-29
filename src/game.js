@@ -44,6 +44,13 @@
       this.gates = [
         new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.75, 0.16),
       ];
+      this.polarityBlocks = [
+        new HC.PolarityBlock('+', 0.34),
+        new HC.PolarityBlock('-', 0.52),
+      ];
+      this.bridgeActive = false;
+      this.bridgeProgress = 0;
+      this.bridgeRewarded = false;
       this.winchBoostTimer = 0;
 
       this.targets = [];
@@ -326,6 +333,14 @@
         g.openProgress = 0;
         g.rewarded = false;
       }
+      if (this.polarityBlocks) {
+        this.polarityBlocks[0].targetXRatio = 0.34;
+        this.polarityBlocks[1].targetXRatio = 0.52;
+        for (const b of this.polarityBlocks) b.paired = false;
+      }
+      this.bridgeActive = false;
+      this.bridgeProgress = 0;
+      this.bridgeRewarded = false;
       this.harpoon.reset();
       this.harpoon.syncTip(this.carriageX, this.railY);
       this.particles = [];
@@ -342,6 +357,28 @@
     }
 
     interactMechanism() {
+      // Check polarity blocks first (slide opposite blocks together to activate bridge)
+      if (this.polarityBlocks) {
+        for (const b of this.polarityBlocks) {
+          if (Math.abs(this.player.x - b.x) <= 44) {
+            const partner = this.polarityBlocks.find((other) => other !== b);
+            if (partner && b.polarity !== partner.polarity) {
+              const dir = Math.sign(partner.targetXRatio - b.targetXRatio) || 1;
+              b.targetXRatio = clamp(b.targetXRatio + dir * 0.055, 0.28, 0.56);
+              this.sound.catchItem(false);
+              this._spawnBurst(
+                b.x,
+                b.y - 10,
+                b.polarity === '+' ? CFG.COLORS.gold : CFG.COLORS.aether,
+                8,
+                80
+              );
+              return true;
+            }
+          }
+        }
+      }
+
       for (const m of this.mechanisms) {
         if (Math.abs(this.player.x - m.x) <= m.radius + 16 && m.ready) {
           m.trigger();
@@ -556,6 +593,29 @@
       for (const m of this.mechanisms) {
         m.update(dt, this.width, this.railY);
       }
+      // Update polarity blocks & check opposite-polarity bridge pairing
+      if (this.polarityBlocks && this.polarityBlocks.length === 2) {
+        const [a, b] = this.polarityBlocks;
+        a.update(dt, this.width, this.railY);
+        b.update(dt, this.width, this.railY);
+        const opposite = a.polarity !== b.polarity;
+        const close = Math.abs(a.x - b.x) <= Math.max(76, this.width * 0.11);
+        this.bridgeActive = opposite && close;
+        a.paired = this.bridgeActive;
+        b.paired = this.bridgeActive;
+        const goal = this.bridgeActive ? 1 : 0;
+        this.bridgeProgress += (goal - this.bridgeProgress) * Math.min(1, dt * 6);
+        if (this.bridgeActive && !this.bridgeRewarded) {
+          this.bridgeRewarded = true;
+          this.score += 120;
+          this.sound.collectFreeze();
+          const midX = (a.x + b.x) / 2;
+          this._spawnBurst(midX, this.railY - 18, CFG.COLORS.aetherBright, 18, 130);
+          this._addFloatingText(midX, this.railY - 46, 'BRIDGE ACTIVE! +120', CFG.COLORS.aetherBright, 1.15);
+          this._checkCycleAdvance();
+        }
+      }
+
       // Update vessel-linked gates
       const siphon = this.mechanisms.find((m) => m.type === 'siphon');
       for (const g of this.gates) {
