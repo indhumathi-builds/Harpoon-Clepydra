@@ -516,10 +516,16 @@
       if (this.gates) {
         for (const g of this.gates) {
           if (g.timedDuration > 0 && Math.abs(this.player.x - g.x) <= 52) {
-            g.activateTimed();
-            this.sound.gateOpen();
-            this._spawnBurst(g.x, g.y - 16, CFG.COLORS.aetherBright, 12, 110);
-            this._addFloatingText(g.x, g.y - 48, `OPEN ${g.timedDuration.toFixed(1)}s`, CFG.COLORS.aetherBright, 1.05);
+            const state = g.activateTimed();
+            if (state === 'opened') {
+              this.sound.gateOpen();
+              this._spawnBurst(g.x, g.y - 16, CFG.COLORS.aetherBright, 12, 110);
+              this._addFloatingText(g.x, g.y - 48, `OPEN ${g.timedDuration.toFixed(1)}s`, CFG.COLORS.aetherBright, 1.05);
+            } else {
+              this.sound.mechanism();
+              this._spawnBurst(g.x, g.y - 16, CFG.COLORS.brass, 8, 80);
+              this._addFloatingText(g.x, g.y - 48, 'CLOSED', CFG.COLORS.brassBright, 1.0);
+            }
             return true;
           }
         }

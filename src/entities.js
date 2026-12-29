@@ -318,9 +318,15 @@
 
     activateTimed() {
       if (this.timedDuration <= 0) return false;
+      if (this.open) {
+        // Manual close
+        this.openTimer = 0;
+        this.open = false;
+        return 'closed';
+      }
       this.openTimer = this.timedDuration;
       this.open = true;
-      return true;
+      return 'opened';
     }
 
     update(dt, width, railY, levelRatio) {
