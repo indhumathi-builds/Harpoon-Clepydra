@@ -226,6 +226,7 @@
       this.timer = 0; // 0 = ready
       this.activeTimer = 0; // visual spin / glow timer
       this.spinAngle = 0;
+      this.displayLevel = 1; // smoothly interpolated visual water level
     }
 
     get ready() {
@@ -243,6 +244,9 @@
       if (this.timer > 0) {
         this.timer = Math.max(0, this.timer - dt);
       }
+      // Smoothly ease visual water level toward target fillRatio
+      const target = this.fillRatio;
+      this.displayLevel += (target - this.displayLevel) * Math.min(1, dt * 6);
       if (this.activeTimer > 0) {
         this.activeTimer = Math.max(0, this.activeTimer - dt);
         this.spinAngle += dt * 7.5;

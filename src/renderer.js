@@ -108,8 +108,8 @@
       this.drawGear(w * 0.72, h * 0.82, Math.min(w, h) * 0.11, 12, time * 0.16, 'rgba(75, 228, 224, 0.065)', 'rgba(75, 228, 224, 0.22)', Math.min(w, h) * 0.032);
       this.drawAstrolabeRing(w * 0.5, h * 0.56, Math.min(w, h) * 0.275, time, game.freezeTimer > 0);
 
-      // 6. Diegetic central Clepsydra water-clock dial
-      this.drawClepsydraDial(w * 0.5, h * 0.56, Math.min(w, h) * 0.225, game.timeRatio, game.freezeTimer > 0, time);
+      // 6. Diegetic central Clepsydra water-clock dial (smoothly rising/falling water level)
+      this.drawClepsydraDial(w * 0.5, h * 0.56, Math.min(w, h) * 0.225, game.displayTimeRatio ?? game.timeRatio, game.freezeTimer > 0, time);
 
       // 7. Ambient twinkling sky motes & golden embers across the whole scene
       this.drawAmbientMotes(w, h, time, 28);
@@ -550,10 +550,25 @@
         ctx.fill();
         ctx.stroke();
 
-        // Rising cyan water level
-        const waterH = 22 * m.fillRatio;
-        ctx.fillStyle = m.ready ? COLORS.aether : 'rgba(75, 228, 224, 0.55)';
-        ctx.fillRect(-10, -7 - waterH, 20, waterH);
+        // Smoothly rising/falling cyan water level with animated wave crest
+        const level = m.displayLevel ?? m.fillRatio;
+        const waterH = 22 * level;
+        const topY = -7 - waterH;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-10, -29, 20, 22, 4);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(-11, -5);
+        for (let wx = -11; wx <= 11; wx += 4) {
+          const wy = topY + Math.sin(wx * 0.45 + time * 4.2) * 1.4;
+          ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(11, -5);
+        ctx.closePath();
+        ctx.fillStyle = m.ready ? COLORS.aether : 'rgba(75, 228, 224, 0.6)';
+        ctx.fill();
+        ctx.restore();
 
         // Falling water drip animation above siphon
         const dripY = -52 + ((time * 42) % 24);

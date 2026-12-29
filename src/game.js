@@ -30,6 +30,7 @@
       this.comboTimer = 0;
 
       this.timeLeft = CFG.MAX_TIME;
+      this.displayTimeRatio = 1;
       this.freezeTimer = 0;
       this.tickCooldown = 0;
 
@@ -303,6 +304,7 @@
       this.combo = 0;
       this.comboTimer = 0;
       this.timeLeft = CFG.MAX_TIME;
+      this.displayTimeRatio = 1;
       this.freezeTimer = 0;
       this.shakeTime = 0;
       this.carriageX = this.width / 2;
@@ -538,6 +540,9 @@
       this.harpoon.boosting =
         this.harpoon.state === 'retracting' &&
         (this.pointerDown || this.keys[' '] || this.keys['s'] || this.keys['arrowdown']);
+
+      // Smoothly interpolate visual Clepsydra water level
+      this.displayTimeRatio += (this.timeRatio - this.displayTimeRatio) * Math.min(1, dt * 5.5);
 
       // Update dock mechanisms (winch-tether & water drip siphon)
       for (const m of this.mechanisms) {
