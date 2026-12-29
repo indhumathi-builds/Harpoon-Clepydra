@@ -441,6 +441,11 @@
       if (this.ui.objectiveTracker) this.ui.objectiveTracker.classList.remove('hidden');
       if (this.ui.beginnerHint) this.ui.beginnerHint.classList.remove('hidden');
       if (this.ui.touchControls) this.ui.touchControls.classList.remove('hidden');
+      // Update live victory check ONLY after manual player updates (never on title/paused)
+      if (this._allObjectivesComplete()) {
+        this._checkCycleAdvance();
+      }
+
       this._updateHUD();
     }
 
@@ -690,24 +695,42 @@
       this.mode = 'playing';
       this.lastFrame = performance.now();
       this._showCycleBanner(this.cycle);
+      // Update live victory check ONLY after manual player updates (never on title/paused)
+      if (this._allObjectivesComplete()) {
+        this._checkCycleAdvance();
+      }
+
       this._updateHUD();
     }
 
+    _allObjectivesComplete() {
+      const scoreMet = this.score >= this.targetScore;
+      const bridgeMet = this.bridgeActive === true;
+      const gatesMet = Array.isArray(this.gates) && this.gates.length > 0 && this.gates.every((g) => g.open);
+      return scoreMet && bridgeMet && gatesMet;
+    }
+
     _checkCycleAdvance() {
-      if (this.score >= this.targetScore && this.mode === 'playing') {
-        const nextLevel = this.cycle + 1;
-        if (nextLevel > this.unlockedLevel) {
-          this.unlockedLevel = nextLevel;
-          saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
-        }
-        this.sound.cycleUp();
-        this.mode = 'paused';
-        if (this.ui.victoryHeading) this.ui.victoryHeading.textContent = `LEVEL ${this.cycle} COMPLETE`;
-        if (this.ui.vicScore) this.ui.vicScore.textContent = Math.floor(this.score);
-        if (this.ui.vicUnlocked) this.ui.vicUnlocked.textContent = `LVL ${this.unlockedLevel}`;
-        if (this.ui.overlayVictory) this.ui.overlayVictory.classList.remove('hidden');
-        this._updateHUD();
+      if (this.mode !== 'playing') return;
+      if (!this._allObjectivesComplete()) return;
+
+      const nextLevel = this.cycle + 1;
+      if (nextLevel > this.unlockedLevel) {
+        this.unlockedLevel = nextLevel;
+        saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
       }
+      this.sound.cycleUp();
+      this.mode = 'paused';
+      if (this.ui.victoryHeading) this.ui.victoryHeading.textContent = `LEVEL ${this.cycle} COMPLETE`;
+      if (this.ui.vicScore) this.ui.vicScore.textContent = Math.floor(this.score);
+      if (this.ui.vicUnlocked) this.ui.vicUnlocked.textContent = `LVL ${this.unlockedLevel}`;
+      if (this.ui.overlayVictory) this.ui.overlayVictory.classList.remove('hidden');
+      // Update live victory check ONLY after manual player updates (never on title/paused)
+      if (this._allObjectivesComplete()) {
+        this._checkCycleAdvance();
+      }
+
+      this._updateHUD();
     }
 
     _endGame() {
@@ -854,7 +877,12 @@
           }
         }
         if (this.timeLeft <= 0) {
-          this._updateHUD();
+          // Update live victory check ONLY after manual player updates (never on title/paused)
+      if (this._allObjectivesComplete()) {
+        this._checkCycleAdvance();
+      }
+
+      this._updateHUD();
           this._endGame();
           return;
         }
@@ -1028,7 +1056,12 @@
           this._spawnBurst(this.player.x, this.player.y - 14, CFG.COLORS.danger, 18, 190);
           this._addFloatingText(this.player.x, this.player.y - 44, 'SNAPPED! -1 LIFE', CFG.COLORS.danger, 1.2);
           if (this.lives <= 0) {
-            this._updateHUD();
+            // Update live victory check ONLY after manual player updates (never on title/paused)
+      if (this._allObjectivesComplete()) {
+        this._checkCycleAdvance();
+      }
+
+      this._updateHUD();
             this._endGame();
             return;
           }
@@ -1051,6 +1084,11 @@
 
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
+      }
+
+      // Update live victory check ONLY after manual player updates (never on title/paused)
+      if (this._allObjectivesComplete()) {
+        this._checkCycleAdvance();
       }
 
       this._updateHUD();
