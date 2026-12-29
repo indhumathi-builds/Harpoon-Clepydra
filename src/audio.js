@@ -6,6 +6,8 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.musicTimer = null;
+      this.musicStep = 0;
     }
 
     unlock() {
@@ -18,11 +20,49 @@
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.startMusic();
     }
 
     toggleMute() {
       this.muted = !this.muted;
       return this.muted;
+    }
+
+    startMusic() {
+      if (this.musicTimer || !this.ctx) return;
+      // Gentle fantasy sky-dock arpeggio (D Dorian)
+      const melody = [293.66, 349.23, 440.0, 523.25, 440.0, 392.0, 349.23, 329.63];
+      const bass = [146.83, 146.83, 174.61, 174.61, 130.81, 130.81, 164.81, 164.81];
+      this.musicTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const i = this.musicStep % melody.length;
+        this._playTone(melody[i], melody[i], 0.9, 'sine', 0.022);
+        if (i % 2 === 0) {
+          this._playTone(bass[i], bass[i], 1.6, 'triangle', 0.02);
+        }
+        this.musicStep += 1;
+      }, 680);
+    }
+
+    jump() {
+      this._playTone(220, 420, 0.14, 'sine', 0.08);
+    }
+
+    waterSiphon() {
+      this._playTone(360, 620, 0.18, 'sine', 0.09, 0);
+      this._playTone(540, 880, 0.22, 'sine', 0.08, 0.06);
+      this._playTone(720, 1080, 0.24, 'triangle', 0.06, 0.12);
+    }
+
+    gateOpen() {
+      this._playTone(220, 293.66, 0.32, 'triangle', 0.1, 0);
+      this._playTone(329.63, 440, 0.36, 'sine', 0.09, 0.08);
+      this._playTone(587.33, 659.25, 0.42, 'sine', 0.07, 0.16);
+    }
+
+    mechanism() {
+      this._playTone(180, 140, 0.09, 'square', 0.06, 0);
+      this._playTone(260, 200, 0.11, 'triangle', 0.08, 0.07);
     }
 
     _playTone(freq, endFreq, duration, type, volume, delay = 0) {

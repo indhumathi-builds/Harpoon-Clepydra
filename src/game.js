@@ -235,6 +235,7 @@
         if ((key === 'w' || key === 'arrowup') && this.mode === 'playing') {
           e.preventDefault();
           if (this.player.jump()) {
+            this.sound.jump();
             this._spawnBurst(this.player.x, this.railY - 6, 'rgba(235, 245, 250, 0.85)', 5, 65);
           }
         }
@@ -507,13 +508,13 @@
           m.trigger();
           if (m.type === 'winch') {
             this.winchBoostTimer = 6.0;
-            this.sound.catchItem(true);
+            this.sound.mechanism();
             this._spawnBurst(m.x, m.y - 10, CFG.COLORS.brassBright, 14, 130);
             this._addFloatingText(m.x, m.y - 36, 'WINCH BOOST +50%!', CFG.COLORS.brassBright, 1.15);
           } else {
             this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 8);
             this.score += 40;
-            this.sound.collect(true);
+            this.sound.waterSiphon();
             this._spawnBurst(m.x, m.y - 12, CFG.COLORS.aether, 16, 135);
             this._addFloatingText(m.x, m.y - 36, '+8s SIPHON  +40', CFG.COLORS.aetherBright, 1.15);
             this._checkCycleAdvance();
@@ -875,7 +876,7 @@
         const level = g.vesselKey === 'siphon' && siphon ? siphon.displayLevel : this.displayTimeRatio;
         const justOpened = g.update(dt, this.width, this.railY, level);
         if (justOpened) {
-          this.sound.collectFreeze();
+          this.sound.gateOpen();
           this._spawnBurst(g.x, g.y - 16, CFG.COLORS.gold, 14, 120);
           if (!g.rewarded) {
             g.rewarded = true;
