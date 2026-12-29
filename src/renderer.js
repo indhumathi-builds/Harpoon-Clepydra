@@ -87,9 +87,10 @@
       this.drawSkyWhale(w, h, time, 0.66, 0.19, 1, 0.018, 0.34);
       this.drawSkyWhale(w, h, time + 18, 0.44, 0.13, -1, 0.012, 0.22);
 
-      // 3. Layered parallax cloud banks
-      this.drawCloudLayer(w, h, h * 0.78, 34, 0.012, time, 'rgba(218, 232, 245, 0.14)', 7);
-      this.drawCloudLayer(w, h, h * 0.89, 44, 0.02, time + 5, 'rgba(235, 242, 250, 0.18)', 8);
+      // 3. Layered parallax animated cloud banks (mid-depth warm tint + lower banks)
+      this.drawCloudLayer(w, h, h * 0.56, 32, 0.007, time + 11, 'rgba(255, 224, 185, 0.08)', 6);
+      this.drawCloudLayer(w, h, h * 0.78, 34, 0.015, time, 'rgba(218, 232, 245, 0.16)', 7);
+      this.drawCloudLayer(w, h, h * 0.89, 44, 0.026, time + 5, 'rgba(235, 242, 250, 0.2)', 8);
 
       // 4. Floating sky-dock platforms & moored water-clock towers
       this.drawFloatingPlatform(w * 0.14, h * 0.46 + Math.sin(time * 0.7) * 5, Math.min(w * 0.16, 150), 22, time, true);
@@ -97,14 +98,21 @@
       this.drawFloatingPlatform(w * 0.18, h * 0.74 + Math.sin(time * 0.8 + 0.8) * 4, Math.min(w * 0.13, 120), 18, time + 3, false);
       this.drawFloatingPlatform(w * 0.82, h * 0.72 + Math.sin(time * 0.75 + 2.5) * 4, Math.min(w * 0.13, 120), 18, time + 4, false);
 
-      // 5. Magical clockwork machinery (rotating gears & arcane astrolabe rings)
-      this.drawGear(w * 0.14, h * 0.62, Math.min(w, h) * 0.18, 16, time * 0.09, 'rgba(212, 166, 87, 0.065)', 'rgba(242, 207, 131, 0.18)', Math.min(w, h) * 0.055);
-      this.drawGear(w * 0.86, h * 0.54, Math.min(w, h) * 0.16, 14, -time * 0.11, 'rgba(212, 166, 87, 0.065)', 'rgba(242, 207, 131, 0.18)', Math.min(w, h) * 0.048);
-      this.drawGear(w * 0.72, h * 0.82, Math.min(w, h) * 0.11, 12, time * 0.16, 'rgba(75, 228, 224, 0.05)', 'rgba(75, 228, 224, 0.16)', Math.min(w, h) * 0.032);
+      // 5. Glowing magical clockwork machinery (auras + rotating gears + astrolabe ring)
+      this.drawMachineryGlow(w * 0.14, h * 0.62, Math.min(w, h) * 0.22, time, 'rgba(242, 207, 131, 0.14)');
+      this.drawMachineryGlow(w * 0.86, h * 0.54, Math.min(w, h) * 0.2, time + 1.4, 'rgba(75, 228, 224, 0.14)');
+      this.drawMachineryGlow(w * 0.5, h * 0.56, Math.min(w, h) * 0.26, time + 0.7, game.freezeTimer > 0 ? 'rgba(180, 248, 255, 0.2)' : 'rgba(75, 228, 224, 0.13)');
+
+      this.drawGear(w * 0.14, h * 0.62, Math.min(w, h) * 0.18, 16, time * 0.09, 'rgba(212, 166, 87, 0.075)', 'rgba(242, 207, 131, 0.24)', Math.min(w, h) * 0.055);
+      this.drawGear(w * 0.86, h * 0.54, Math.min(w, h) * 0.16, 14, -time * 0.11, 'rgba(212, 166, 87, 0.075)', 'rgba(242, 207, 131, 0.24)', Math.min(w, h) * 0.048);
+      this.drawGear(w * 0.72, h * 0.82, Math.min(w, h) * 0.11, 12, time * 0.16, 'rgba(75, 228, 224, 0.065)', 'rgba(75, 228, 224, 0.22)', Math.min(w, h) * 0.032);
       this.drawAstrolabeRing(w * 0.5, h * 0.56, Math.min(w, h) * 0.275, time, game.freezeTimer > 0);
 
       // 6. Diegetic central Clepsydra water-clock dial
       this.drawClepsydraDial(w * 0.5, h * 0.56, Math.min(w, h) * 0.225, game.timeRatio, game.freezeTimer > 0, time);
+
+      // 7. Ambient twinkling sky motes & golden embers across the whole scene
+      this.drawAmbientMotes(w, h, time, 28);
 
       // 7. Sunbeam & aether light shafts through the cloud dock
       ctx.save();
@@ -317,18 +325,75 @@
         ctx.fillStyle = 'rgba(212, 166, 87, 0.65)';
         ctx.fillRect(-tw / 2 - 3, -th - 5, tw + 6, 5);
 
-        // Trickling aether stream into the cloud sea
-        ctx.strokeStyle = 'rgba(140, 240, 245, 0.35)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 6]);
-        ctx.lineDashOffset = -time * 28;
+        // Flowing glowing waterfall ribbon into the cloud sea
+        const fallX = hw * 0.3;
+        const fallTop = height * 0.55;
+        const fallLen = 96;
+        const wfGrad = ctx.createLinearGradient(fallX, fallTop, fallX, fallTop + fallLen);
+        wfGrad.addColorStop(0, 'rgba(130, 244, 245, 0.55)');
+        wfGrad.addColorStop(0.6, 'rgba(75, 228, 224, 0.28)');
+        wfGrad.addColorStop(1, 'rgba(75, 228, 224, 0)');
+        ctx.fillStyle = wfGrad;
+        ctx.fillRect(fallX - 5, fallTop, 10, fallLen);
+
+        ctx.strokeStyle = 'rgba(220, 255, 255, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([8, 9]);
+        ctx.lineDashOffset = -time * 48;
         ctx.beginPath();
-        ctx.moveTo(hw * 0.3, height * 0.55);
-        ctx.lineTo(hw * 0.3, height * 0.55 + 65);
+        ctx.moveTo(fallX - 2, fallTop);
+        ctx.lineTo(fallX - 2, fallTop + fallLen);
+        ctx.stroke();
+        ctx.setLineDashOffset = -time * 36 + 5;
+        ctx.beginPath();
+        ctx.moveTo(fallX + 2.5, fallTop);
+        ctx.lineTo(fallX + 2.5, fallTop + fallLen);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Shimmering mist puff at waterfall base
+        const mistR = 11 + Math.sin(time * 3.1) * 3;
+        ctx.fillStyle = 'rgba(190, 250, 255, 0.22)';
+        ctx.beginPath();
+        ctx.arc(fallX, fallTop + fallLen - 6, mistR, 0, Math.PI * 2);
+        ctx.fill();
       }
 
+      ctx.restore();
+    }
+
+    drawMachineryGlow(cx, cy, radius, time, color) {
+      const ctx = this.ctx;
+      const pulse = 0.78 + Math.sin(time * 1.9) * 0.22;
+      const r = radius * pulse;
+      ctx.save();
+      const grad = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawAmbientMotes(w, h, time, count) {
+      const ctx = this.ctx;
+      ctx.save();
+      for (let i = 0; i < count; i++) {
+        const seed = i * 1.6180339;
+        const px = ((seed * 419.2 + time * (8 + (i % 5) * 3)) % (w + 40)) - 20;
+        const py = ((seed * 271.7 - time * (6 + (i % 4) * 2.5)) % (h + 40) + (h + 40)) % (h + 40) - 20;
+        const twinkle = 0.28 + (Math.sin(time * (1.5 + (i % 3) * 0.8) + i * 2.3) * 0.5 + 0.5) * 0.55;
+        const r = 1.2 + (i % 3) * 0.9;
+        const isGold = i % 2 === 0;
+        ctx.fillStyle = isGold
+          ? `rgba(255, 226, 150, ${twinkle})`
+          : `rgba(110, 240, 240, ${twinkle})`;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
