@@ -41,6 +41,9 @@
         new HC.DockMechanism('winch', 0.22, 12.0),
         new HC.DockMechanism('siphon', 0.78, 10.0),
       ];
+      this.gates = [
+        new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.75, 0.16),
+      ];
       this.winchBoostTimer = 0;
 
       this.targets = [];
@@ -318,6 +321,11 @@
         m.timer = 0;
         m.activeTimer = 0;
       }
+      for (const g of this.gates) {
+        g.open = false;
+        g.openProgress = 0;
+        g.rewarded = false;
+      }
       this.harpoon.reset();
       this.harpoon.syncTip(this.carriageX, this.railY);
       this.particles = [];
@@ -547,6 +555,22 @@
       // Update dock mechanisms (winch-tether & water drip siphon)
       for (const m of this.mechanisms) {
         m.update(dt, this.width, this.railY);
+      }
+      // Update vessel-linked gates
+      const siphon = this.mechanisms.find((m) => m.type === 'siphon');
+      for (const g of this.gates) {
+        const level = g.vesselKey === 'siphon' && siphon ? siphon.displayLevel : this.displayTimeRatio;
+        const justOpened = g.update(dt, this.width, this.railY, level);
+        if (justOpened) {
+          this.sound.collectFreeze();
+          this._spawnBurst(g.x, g.y - 16, CFG.COLORS.gold, 14, 120);
+          if (!g.rewarded) {
+            g.rewarded = true;
+            this.score += 150;
+            this._addFloatingText(g.x, g.y - 44, 'GATE OPEN! +150', CFG.COLORS.gold, 1.15);
+            this._checkCycleAdvance();
+          }
+        }
       }
       if (this.winchBoostTimer > 0) {
         this.winchBoostTimer = Math.max(0, this.winchBoostTimer - dt);

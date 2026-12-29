@@ -153,8 +153,14 @@
         this.drawTarget(t, time);
       }
 
-      // 10. Top brass rail & interactive dock mechanisms (winch-tether & water drip siphon)
+      // 10. Top brass rail, vessel-linked gates & interactive dock mechanisms
       this.drawRail(w, railY);
+      if (game.gates) {
+        const siphon = game.mechanisms ? game.mechanisms.find((m) => m.type === 'siphon') : null;
+        for (const g of game.gates) {
+          this.drawGate(g, siphon, time);
+        }
+      }
       if (game.mechanisms) {
         for (const m of game.mechanisms) {
           const near = game.mode === 'playing' && game.player && Math.abs(game.player.x - m.x) <= m.radius + 16;
@@ -502,6 +508,67 @@
       ctx.strokeStyle = frozen ? 'rgba(190, 250, 255, 0.65)' : 'rgba(75, 228, 224, 0.45)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawGate(g, vessel, time) {
+      const ctx = this.ctx;
+
+      // Glowing conduit pipe connecting the vessel to the gate
+      if (vessel) {
+        ctx.save();
+        ctx.strokeStyle = g.open ? 'rgba(75, 228, 224, 0.72)' : 'rgba(212, 166, 87, 0.38)';
+        ctx.lineWidth = g.open ? 3 : 2;
+        ctx.setLineDash([7, 7]);
+        ctx.lineDashOffset = g.open ? -time * 32 : 0;
+        ctx.beginPath();
+        ctx.moveTo(vessel.x, vessel.y + 4);
+        ctx.lineTo(g.x, g.y + 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Target level marker tick on the connected siphon vessel
+        const targetY = vessel.y - 7 - 22 * g.targetRatio;
+        ctx.strokeStyle = g.open ? COLORS.aetherBright : COLORS.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(vessel.x - 16, targetY);
+        ctx.lineTo(vessel.x + 16, targetY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(g.x, g.y);
+
+      // Gate brass arch
+      ctx.strokeStyle = g.open ? COLORS.aetherBright : COLORS.brass;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-18, -4);
+      ctx.lineTo(-18, -38);
+      ctx.lineTo(18, -38);
+      ctx.lineTo(18, -4);
+      ctx.stroke();
+
+      // Sliding dual doors (open smoothly based on g.openProgress)
+      const slide = g.openProgress * 15;
+      ctx.fillStyle = g.open ? 'rgba(75, 228, 224, 0.45)' : 'rgba(92, 66, 26, 0.92)';
+      ctx.fillRect(-16, -36, 15 - slide, 31);
+      ctx.fillRect(1 + slide, -36, 15 - slide, 31);
+
+      // Status lamp & required target %
+      ctx.fillStyle = g.open ? COLORS.aetherBright : COLORS.gold;
+      ctx.beginPath();
+      ctx.arc(0, -44, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = g.open ? COLORS.aetherBright : COLORS.brassBright;
+      ctx.fillText(g.open ? 'OPEN' : `${Math.round(g.targetRatio * 100)}%`, 0, -56);
+
       ctx.restore();
     }
 

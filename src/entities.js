@@ -263,6 +263,32 @@
     }
   }
 
+  class Gate {
+    constructor(label, xRatio, vesselKey, targetRatio, tolerance = 0.14) {
+      this.label = label;
+      this.xRatio = xRatio;
+      this.x = 0;
+      this.y = 0;
+      this.vesselKey = vesselKey; // 'siphon' | 'clepsydra'
+      this.targetRatio = targetRatio;
+      this.tolerance = tolerance;
+      this.open = false;
+      this.openProgress = 0; // 0 = closed, 1 = open
+      this.rewarded = false;
+    }
+
+    update(dt, width, railY, levelRatio) {
+      this.x = width * this.xRatio;
+      this.y = railY;
+      const matches = Math.abs(levelRatio - this.targetRatio) <= this.tolerance;
+      const justOpened = matches && !this.open;
+      this.open = matches;
+      const goal = this.open ? 1 : 0;
+      this.openProgress += (goal - this.openProgress) * Math.min(1, dt * 6);
+      return justOpened;
+    }
+  }
+
   HC.Particle = Particle;
   HC.FloatingText = FloatingText;
   HC.Bubble = Bubble;
@@ -270,4 +296,5 @@
   HC.Harpoon = Harpoon;
   HC.Character = Character;
   HC.DockMechanism = DockMechanism;
+  HC.Gate = Gate;
 })(window);
