@@ -24,6 +24,7 @@
       this.score = 0;
       this.highScore = loadHighScore(CFG.STORAGE_KEY);
       this.cycle = 1;
+      this.lives = 3;
       this.targetScore = CFG.BASE_TARGET_SCORE;
       this.caughtCount = 0;
       this.combo = 0;
@@ -87,7 +88,12 @@
         hud: document.getElementById('hud'),
         score: document.getElementById('hud-score'),
         cycle: document.getElementById('hud-cycle'),
+        lives: document.getElementById('hud-lives'),
         target: document.getElementById('hud-target'),
+        missionFill: document.getElementById('hud-mission-fill'),
+        timerSec: document.getElementById('hud-timer-sec'),
+        vesselClock: document.getElementById('hud-vessel-clock'),
+        vesselSiphon: document.getElementById('hud-vessel-siphon'),
         combo: document.getElementById('hud-combo'),
         timerFill: document.getElementById('hud-timer-fill'),
         btnMute: document.getElementById('btn-mute'),
@@ -315,6 +321,7 @@
       this.mode = 'playing';
       this.score = 0;
       this.cycle = 1;
+      this.lives = 3;
       this.targetScore = CFG.BASE_TARGET_SCORE;
       this.caughtCount = 0;
       this.combo = 0;
@@ -579,6 +586,25 @@
       this.ui.score.textContent = Math.floor(this.score);
       this.ui.cycle.textContent = this.cycle;
       this.ui.target.textContent = this.targetScore;
+      if (this.ui.lives) {
+        this.ui.lives.textContent = '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(Math.max(0, 3 - this.lives));
+      }
+      if (this.ui.missionFill) {
+        const pct = clamp((this.score / Math.max(1, this.targetScore)) * 100, 0, 100);
+        this.ui.missionFill.style.width = `${pct}%`;
+      }
+      if (this.ui.timerSec) {
+        this.ui.timerSec.textContent = `${Math.ceil(this.timeLeft)}s`;
+      }
+      if (this.ui.vesselClock) {
+        this.ui.vesselClock.textContent = `${Math.round((this.displayTimeRatio ?? this.timeRatio) * 100)}%`;
+      }
+      if (this.ui.vesselSiphon && this.mechanisms) {
+        const siphon = this.mechanisms.find((m) => m.type === 'siphon');
+        if (siphon) {
+          this.ui.vesselSiphon.textContent = `${Math.round(siphon.displayLevel * 100)}%`;
+        }
+      }
       this.ui.timerFill.style.width = `${this.timeRatio * 100}%`;
       this.ui.timerFill.classList.toggle('low', this.timeRatio < 0.25 && this.freezeTimer <= 0);
       this.ui.timerFill.classList.toggle('frozen', this.freezeTimer > 0);
@@ -813,11 +839,17 @@
         }
         if (c.phase === 'snap' && !c.hitPlayer && Math.abs(this.player.x - c.x) < 18 && this.player.y > this.railY - 28) {
           c.hitPlayer = true;
+          this.lives = Math.max(0, this.lives - 1);
           this.timeLeft = Math.max(0, this.timeLeft - 5);
           this.combo = 0;
           this._triggerShake(11, 0.28);
           this._spawnBurst(this.player.x, this.player.y - 14, CFG.COLORS.danger, 18, 190);
-          this._addFloatingText(this.player.x, this.player.y - 44, 'SNAPPED! -5s', CFG.COLORS.danger, 1.2);
+          this._addFloatingText(this.player.x, this.player.y - 44, 'SNAPPED! -1 LIFE', CFG.COLORS.danger, 1.2);
+          if (this.lives <= 0) {
+            this._updateHUD();
+            this._endGame();
+            return;
+          }
         }
         if (c.done) this.cables.splice(i, 1);
       }

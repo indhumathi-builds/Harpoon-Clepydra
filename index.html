@@ -10,30 +10,35 @@
   <div id="game-shell">
     <canvas id="game-canvas" aria-label="Harpoon Clepsydra game canvas"></canvas>
 
-    <!-- Top minimal brass HUD -->
+    <!-- Top minimal brass HUD (always visible during gameplay) -->
     <header id="hud" class="hud hidden">
       <div class="hud-group">
         <div class="hud-card">
-          <span class="hud-label">SCORE</span>
-          <span id="hud-score" class="hud-value">0</span>
-        </div>
-        <div class="hud-card">
-          <span class="hud-label">CYCLE</span>
+          <span class="hud-label">LEVEL</span>
           <span id="hud-cycle" class="hud-value">1</span>
         </div>
         <div class="hud-card">
-          <span class="hud-label">TARGET</span>
-          <span id="hud-target" class="hud-value">350</span>
+          <span class="hud-label">LIVES</span>
+          <span id="hud-lives" class="hud-value hud-lives">♥♥♥</span>
+        </div>
+        <div class="hud-card hud-mission">
+          <span class="hud-label">MISSION</span>
+          <span class="hud-value hud-value-sm"><span id="hud-score">0</span> / <span id="hud-target">350</span></span>
+          <div class="mini-track"><div id="hud-mission-fill" class="mini-fill mission-fill"></div></div>
         </div>
       </div>
 
       <div class="hud-timer-wrap">
         <div class="hud-timer-meta">
-          <span class="hud-label">CLEPSYDRA</span>
+          <span class="hud-label">TIMER · <span id="hud-timer-sec">45s</span></span>
           <span id="hud-combo" class="hud-combo hidden">x2</span>
         </div>
         <div class="timer-track">
           <div id="hud-timer-fill" class="timer-fill"></div>
+        </div>
+        <div class="hud-vessels">
+          <span class="hud-vessel-chip">CLOCK <strong id="hud-vessel-clock">100%</strong></span>
+          <span class="hud-vessel-chip">SIPHON <strong id="hud-vessel-siphon">100%</strong></span>
         </div>
       </div>
 
