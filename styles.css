@@ -491,6 +491,49 @@ kbd {
   }
 }
 
+/* Beginner Guided Hint Banner */
+.beginner-hint {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(7, 22, 32, 0.84);
+  border: 1px solid rgba(75, 228, 224, 0.48);
+  color: var(--text-main);
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 11;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.hint-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #06181f;
+  background: var(--aether);
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.beginner-hint strong {
+  color: var(--brass-bright);
+}
+
+@media (max-width: 640px) {
+  .beginner-hint {
+    top: 112px;
+    font-size: 11px;
+  }
+}
+
 /* Live Objective Tracker */
 .objective-tracker {
   position: absolute;

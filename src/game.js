@@ -101,6 +101,8 @@
         objGateText: document.getElementById('obj-gate-text'),
         objBridge: document.getElementById('obj-bridge'),
         objBridgeText: document.getElementById('obj-bridge-text'),
+        beginnerHint: document.getElementById('beginner-hint'),
+        beginnerHintText: document.getElementById('beginner-hint-text'),
         combo: document.getElementById('hud-combo'),
         timerFill: document.getElementById('hud-timer-fill'),
         btnMute: document.getElementById('btn-mute'),
@@ -375,6 +377,7 @@
       this.ui.overlayGameOver.classList.add('hidden');
       this.ui.hud.classList.remove('hidden');
       if (this.ui.objectiveTracker) this.ui.objectiveTracker.classList.remove('hidden');
+      if (this.ui.beginnerHint) this.ui.beginnerHint.classList.remove('hidden');
       if (this.ui.touchControls) this.ui.touchControls.classList.remove('hidden');
       this._updateHUD();
     }
@@ -588,6 +591,7 @@
       this.ui.goCaught.textContent = this.caughtCount;
       this.ui.overlayGameOver.classList.remove('hidden');
       if (this.ui.objectiveTracker) this.ui.objectiveTracker.classList.add('hidden');
+      if (this.ui.beginnerHint) this.ui.beginnerHint.classList.add('hidden');
       if (this.ui.touchControls) this.ui.touchControls.classList.add('hidden');
     }
 
@@ -640,6 +644,26 @@
       if (this.ui.objBridge) {
         this.ui.objBridgeText.textContent = this.bridgeActive ? 'ACTIVE' : 'UNPAIRED';
         this.ui.objBridge.classList.toggle('done', this.bridgeActive);
+      }
+
+      // Beginner guided hint for Level 1
+      if (this.ui.beginnerHint && this.ui.beginnerHintText) {
+        if (this.cycle > 1) {
+          this.ui.beginnerHint.classList.add('hidden');
+        } else {
+          this.ui.beginnerHint.classList.remove('hidden');
+          const gateOpen = this.gates && this.gates[0] && this.gates[0].open;
+          if (!this.bridgeActive) {
+            this.ui.beginnerHintText.innerHTML =
+              'Step 1: Walk to the <strong>+ / −</strong> blocks and press <strong>E</strong> to pair the bridge';
+          } else if (!gateOpen) {
+            this.ui.beginnerHintText.innerHTML =
+              'Step 2: Use the <strong>Siphon (E)</strong> to match the <strong>75%</strong> vessel target and open the gate';
+          } else {
+            this.ui.beginnerHintText.innerHTML =
+              'Great! Click or press <strong>Space</strong> to fire your harpoon and reach the mission target';
+          }
+        }
       }
     }
 
