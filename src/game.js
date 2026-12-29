@@ -568,7 +568,24 @@
     }
 
     _setupCycleLayout(cycleNum) {
-      if (cycleNum >= 2) {
+      if (cycleNum >= 3) {
+        // Final challenging level: multiple gates, tight vessel combinations, fast moving hazards
+        this.gates = [
+          new HC.Gate('CHRONOS GATE', 0.44, 'clepsydra', 0.55, 0.10),
+          new HC.Gate('AQUEDUCT GATE', 0.68, 'siphon', 0.52, 0.10),
+          new HC.Gate('VAULT GATE', 0.84, 'siphon', 0.35, 0.10),
+        ];
+        if (this.polarityBlocks && this.polarityBlocks.length === 2) {
+          this.polarityBlocks[0].targetXRatio = 0.24;
+          this.polarityBlocks[1].targetXRatio = 0.60;
+          this.polarityBlocks[0].paired = false;
+          this.polarityBlocks[1].paired = false;
+        }
+        this.bridgeActive = false;
+        this.bridgeProgress = 0;
+        this.bridgeRewarded = false;
+        this.cableSpawnTimer = 2.4;
+      } else if (cycleNum >= 2) {
         // Medium-difficulty layout: multiple vessels, tighter water matching, wider bridge
         this.gates = [
           new HC.Gate('AQUEDUCT GATE', 0.62, 'siphon', 0.60, 0.13),
