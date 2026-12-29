@@ -24,6 +24,7 @@
       this.score = 0;
       this.highScore = loadHighScore(CFG.STORAGE_KEY);
       this.cycle = 1;
+      this.unlockedLevel = Math.max(1, loadHighScore('harpoon_clepsydra_unlocked_v1') || 1);
       this.lives = 3;
       this.targetScore = CFG.BASE_TARGET_SCORE;
       this.caughtCount = 0;
@@ -110,6 +111,11 @@
         overlayTitle: document.getElementById('overlay-title'),
         overlayPause: document.getElementById('overlay-pause'),
         overlayGameOver: document.getElementById('overlay-gameover'),
+        overlayVictory: document.getElementById('overlay-victory'),
+        victoryHeading: document.getElementById('victory-heading'),
+        vicScore: document.getElementById('vic-score'),
+        vicUnlocked: document.getElementById('vic-unlocked'),
+        btnContinue: document.getElementById('btn-continue'),
         titleHighScore: document.getElementById('title-highscore'),
         cycleBanner: document.getElementById('cycle-banner'),
         cycleBannerText: document.getElementById('cycle-banner-text'),
@@ -133,6 +139,9 @@
       this.ui.btnStart.addEventListener('click', () => this.start());
       this.ui.btnRestart.addEventListener('click', () => this.start());
       this.ui.btnRestartPause.addEventListener('click', () => this.start());
+      if (this.ui.btnContinue) {
+        this.ui.btnContinue.addEventListener('click', () => this.continueNextLevel());
+      }
       this.ui.btnResume.addEventListener('click', () => this.togglePause());
       this.ui.btnPause.addEventListener('click', () => this.togglePause());
       this.ui.btnMute.addEventListener('click', () => this.toggleMute());
@@ -330,6 +339,7 @@
       this.mode = 'playing';
       this.score = 0;
       this.cycle = 1;
+      this.unlockedLevel = Math.max(1, loadHighScore('harpoon_clepsydra_unlocked_v1') || 1);
       this.lives = 3;
       this.targetScore = CFG.BASE_TARGET_SCORE;
       this.caughtCount = 0;
@@ -375,6 +385,7 @@
       this.ui.overlayTitle.classList.add('hidden');
       this.ui.overlayPause.classList.add('hidden');
       this.ui.overlayGameOver.classList.add('hidden');
+      if (this.ui.overlayVictory) this.ui.overlayVictory.classList.add('hidden');
       this.ui.hud.classList.remove('hidden');
       if (this.ui.objectiveTracker) this.ui.objectiveTracker.classList.remove('hidden');
       if (this.ui.beginnerHint) this.ui.beginnerHint.classList.remove('hidden');
@@ -619,15 +630,32 @@
       }
     }
 
+    continueNextLevel() {
+      this.cycle += 1;
+      this.targetScore += CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
+      this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 10);
+      this._setupCycleLayout(this.cycle);
+      if (this.ui.overlayVictory) this.ui.overlayVictory.classList.add('hidden');
+      this.mode = 'playing';
+      this.lastFrame = performance.now();
+      this._showCycleBanner(this.cycle);
+      this._updateHUD();
+    }
+
     _checkCycleAdvance() {
-      if (this.score >= this.targetScore) {
-        this.cycle += 1;
-        this.targetScore += CFG.BASE_TARGET_SCORE + (this.cycle - 1) * CFG.CYCLE_TARGET_STEP;
-        this.timeLeft = Math.min(CFG.MAX_TIME, this.timeLeft + 10);
+      if (this.score >= this.targetScore && this.mode === 'playing') {
+        const nextLevel = this.cycle + 1;
+        if (nextLevel > this.unlockedLevel) {
+          this.unlockedLevel = nextLevel;
+          saveHighScore('harpoon_clepsydra_unlocked_v1', this.unlockedLevel);
+        }
         this.sound.cycleUp();
-        this._setupCycleLayout(this.cycle);
-        this._showCycleBanner(this.cycle);
-        this._addFloatingText(this.carriageX, this.railY + 46, '+10s CYCLE BONUS', CFG.COLORS.gold, 1.15);
+        this.mode = 'paused';
+        if (this.ui.victoryHeading) this.ui.victoryHeading.textContent = `LEVEL ${this.cycle} COMPLETE`;
+        if (this.ui.vicScore) this.ui.vicScore.textContent = Math.floor(this.score);
+        if (this.ui.vicUnlocked) this.ui.vicUnlocked.textContent = `LVL ${this.unlockedLevel}`;
+        if (this.ui.overlayVictory) this.ui.overlayVictory.classList.remove('hidden');
+        this._updateHUD();
       }
     }
 
