@@ -712,7 +712,7 @@
 
     _checkCycleAdvance() {
       if (this.mode !== 'playing') return;
-      if (!this._allObjectivesComplete()) return;
+      if (this.score < this.targetScore) return;
 
       const nextLevel = this.cycle + 1;
       if (nextLevel > this.unlockedLevel) {
@@ -966,11 +966,17 @@
                 // Depth Mine hit!
                 this.sound.mineHit();
                 this.combo = 0;
+                this.lives = Math.max(0, this.lives - 1);
                 this.timeLeft = Math.max(0, this.timeLeft + t.timeBonus);
                 this._triggerShake(10, 0.3);
                 this._spawnBurst(t.x, t.y, CFG.COLORS.danger, 22, 220);
-                this._addFloatingText(t.x, t.y - 10, `${t.timeBonus}s`, CFG.COLORS.danger, 1.25);
+                this._addFloatingText(t.x, t.y - 10, `-1 LIFE  ${t.timeBonus}s`, CFG.COLORS.danger, 1.25);
                 this.harpoon.state = 'retracting';
+                if (this.lives <= 0) {
+                  this._updateHUD();
+                  this._endGame();
+                  return;
+                }
               } else {
                 t.caught = true;
                 this.harpoon.caughtTarget = t;
